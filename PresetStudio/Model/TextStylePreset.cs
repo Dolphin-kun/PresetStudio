@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Newtonsoft.Json;
 using YukkuriMovieMaker.Commons;
@@ -36,13 +37,80 @@ namespace PresetStudio.Model
         [JsonIgnore]
         public bool HasTags => Tags.Length > 0;
 
-        public TextItem Item { get; set; } = new();
+        private TextItem item = new();
+        public TextItem Item { get => item; set => Set(ref item, value, nameof(Item), nameof(DotBrush), nameof(EffectText), nameof(EffectToolTipText), nameof(HasEffects), nameof(ShownEffects), nameof(HasMoreEffects)); }
+
+        private const int ShownEffectCount = 2;
+
+        /// <summary>プレビューのみ表示のカードに並べるエフェクト名。入りきらない分は HasMoreEffects で「⋮」にする</summary>
+        [JsonIgnore]
+        public IReadOnlyList<string> ShownEffects => [.. GetEffectLabels().Take(ShownEffectCount)];
+
+        [JsonIgnore]
+        public bool HasMoreEffects => Current.Item.VideoEffects.Count > ShownEffectCount;
+
+        /// <summary>表示中のパターンのエフェクト名を 1 行に並べたもの。入りきらない分は省略して表示する</summary>
+        [JsonIgnore]
+        public string EffectText => string.Join(" / ", GetEffectLabels());
+
+        /// <summary>表示中のパターンのエフェクト名をすべて並べたもの</summary>
+        [JsonIgnore]
+        public string? EffectToolTipText => HasEffects ? string.Join(Environment.NewLine, GetEffectLabels()) : null;
+
+        [JsonIgnore]
+        public bool HasEffects => Current.Item.VideoEffects.Count > 0;
+
+        private IEnumerable<string> GetEffectLabels() => Current.Item.VideoEffects.Where(effect => effect is not null).Select(effect => effect.Label);
+
+        private void RefreshEffects()
+        {
+            OnPropertyChanged(nameof(EffectText));
+            OnPropertyChanged(nameof(EffectToolTipText));
+            OnPropertyChanged(nameof(HasEffects));
+            OnPropertyChanged(nameof(ShownEffects));
+            OnPropertyChanged(nameof(HasMoreEffects));
+        }
+
+        /// <summary>プレビューのみ表示でパターンを表す〇の色。null なら文字色を使う</summary>
+        private Color? dotColor;
+        public Color? DotColor { get => dotColor; set => Set(ref dotColor, value, nameof(DotColor), nameof(DotBrush)); }
+
+        [JsonIgnore]
+        public Brush DotBrush
+        {
+            get
+            {
+                var brush = new SolidColorBrush(DotColor ?? Item.FontColor);
+                brush.Freeze();
+                return brush;
+            }
+        }
 
         public ObservableCollection<TextStylePreset> Variants { get; } = [];
 
+        /// <summary>自分とパターンを並べたもの。〇の一覧に使う</summary>
+        [JsonIgnore]
+        public IReadOnlyList<TextStylePreset> Nodes => [this, .. Variants];
+
+        [JsonIgnore]
+        public bool HasVariants => Variants.Count > 0;
+
+        private bool isCurrentVariant;
+        [JsonIgnore]
+        public bool IsCurrentVariant { get => isCurrentVariant; private set => Set(ref isCurrentVariant, value); }
+
         private int currentIndex;
         [JsonIgnore]
-        public int CurrentIndex { get => currentIndex; private set => Set(ref currentIndex, value, nameof(CurrentIndex), nameof(Current), nameof(ToolTipText)); }
+        public int CurrentIndex
+        {
+            get => currentIndex;
+            private set
+            {
+                Set(ref currentIndex, value, nameof(CurrentIndex), nameof(Current), nameof(ToolTipText));
+                UpdateCurrentVariant();
+                RefreshEffects();
+            }
+        }
 
         [JsonIgnore]
         public TextStylePreset Current => currentIndex <= 0 || currentIndex > Variants.Count ? this : Variants[currentIndex - 1];
@@ -84,12 +152,38 @@ namespace PresetStudio.Model
 
         public TextStylePreset()
         {
-            Variants.CollectionChanged += (_, _) =>
+            Variants.CollectionChanged += (_, e) =>
             {
+                // パターンの中身が上書きされたら、表示中のエフェクト名も更新する
+                foreach (var variant in e.OldItems?.OfType<TextStylePreset>() ?? [])
+                    variant.PropertyChanged -= Variant_PropertyChanged;
+                foreach (var variant in e.NewItems?.OfType<TextStylePreset>() ?? [])
+                    variant.PropertyChanged += Variant_PropertyChanged;
+
                 CurrentIndex = Math.Min(currentIndex, Variants.Count);
                 OnPropertyChanged(nameof(Current));
+                OnPropertyChanged(nameof(Nodes));
+                OnPropertyChanged(nameof(HasVariants));
+                UpdateCurrentVariant();
                 RefreshDisplayName();
+                RefreshEffects();
             };
+            UpdateCurrentVariant();
+        }
+
+        private void Variant_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Item) && sender == Current)
+                RefreshEffects();
+        }
+
+        private void UpdateCurrentVariant()
+        {
+            var current = Current;
+            isCurrentVariant = current == this;
+            OnPropertyChanged(nameof(IsCurrentVariant));
+            foreach (var variant in Variants)
+                variant.IsCurrentVariant = variant == current;
         }
 
         public void MoveVariant(int delta)
@@ -115,6 +209,7 @@ namespace PresetStudio.Model
             (from.Item, to.Item) = (to.Item, from.Item);
             (from.PreviewImage, to.PreviewImage) = (to.PreviewImage, from.PreviewImage);
             (from.PreviewText, to.PreviewText) = (to.PreviewText, from.PreviewText);
+            (from.DotColor, to.DotColor) = (to.DotColor, from.DotColor);
 
             CurrentIndex += delta;
             RefreshDisplayName();

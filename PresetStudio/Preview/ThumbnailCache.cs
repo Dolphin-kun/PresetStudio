@@ -7,8 +7,8 @@ namespace PresetStudio.Preview
         private const int Capacity = 300;
 
         private static readonly LinkedList<IPreviewItem> order = new();
-        private static readonly Dictionary<IPreviewItem, LinkedListNode<IPreviewItem>> nodes = new(ReferenceEqualityComparer.Instance);
-        private static readonly Dictionary<object, Func<IPreviewItem, bool>> wantedProviders = new(ReferenceEqualityComparer.Instance);
+        private static readonly Dictionary<IPreviewItem, LinkedListNode<IPreviewItem>> nodes = [with(ReferenceEqualityComparer.Instance)];
+        private static readonly Dictionary<object, Func<IPreviewItem, bool>> wantedProviders = [with(ReferenceEqualityComparer.Instance)];
 
         public static void Register(object owner, Func<IPreviewItem, bool> isWanted) => wantedProviders[owner] = isWanted;
 

@@ -112,11 +112,10 @@
 <data name="MoveForward" xml:space="preserve"><value>順番を前へ</value></data>
 <data name="MoveBackward" xml:space="preserve"><value>順番を後ろへ</value></data>
 <data name="EditTags" xml:space="preserve"><value>タグを編集</value></data>
-<data name="MoveToFolder" xml:space="preserve"><value>フォルダへ移動</value></data>
+<data name="MoveToFolder" xml:space="preserve"><value>フォルダの移動</value></data>
 <data name="Delete" xml:space="preserve"><value>削除</value></data>
 <data name="Open" xml:space="preserve"><value>開く</value></data>
 <data name="RenameFolder" xml:space="preserve"><value>フォルダ名を変更</value></data>
-<data name="ApplyToSelected" xml:space="preserve"><value>選択中のアイテムに適用</value></data>
 <data name="Apply" xml:space="preserve"><value>適用</value></data>
 <data name="Rename" xml:space="preserve"><value>名前を変更</value></data>
 <data name="SetCategory" xml:space="preserve"><value>カテゴリを設定</value></data>
@@ -243,4 +242,33 @@
 <data name="SplitSummary" xml:space="preserve"><value>{0} 個のアイテムに分割します</value></data>
 <data name="ShowInItemEditor" xml:space="preserve"><value>アイテム欄に表示</value></data>
 <data name="SplitAddBoundaryHint" xml:space="preserve"><value>区切り位置を追加してください</value></data>
+<data name="ReplaceEffects" xml:space="preserve"><value>適用時に元のエフェクトを削除</value></data>
+<data name="SelectItemPreviewImage" xml:space="preserve"><value>この項目のプレビュー画像を選択</value></data>
+<data name="ResetItemPreviewImage" xml:space="preserve"><value>この項目のプレビュー画像を戻す</value></data>
+<data name="CopyImageFailed" xml:space="preserve"><value>画像をコピーできませんでした。</value></data>
+<data name="ShowHiddenItems" xml:space="preserve"><value>非表示にした項目を再表示</value></data>
+<data name="HideBuiltInNote" xml:space="preserve"><value>標準の項目は一覧から非表示になります（YMM4 本体の設定は変わりません）。右クリックメニューの「非表示にした項目を再表示」で戻せます。</value></data>
+<data name="DeleteYmm4TemplateNote" xml:space="preserve"><value>YMM4 本体のテンプレートからも削除されます。</value></data>
+<data name="DeleteTemplateBackupNote" xml:space="preserve"><value>起動時のバックアップに含まれていれば「バックアップから復元」で戻せます。</value></data>
+<data name="ChangeDotColor" xml:space="preserve"><value>アイコン色を変更</value></data>
+<data name="IconColor" xml:space="preserve"><value>アイコン色</value></data>
+<data name="BackgroundColor" xml:space="preserve"><value>背景色</value></data>
+<data name="SelectEffectsOnSave" xml:space="preserve"><value>追加時に保存するエフェクトを選ぶ</value></data>
+<data name="EffectsToSave" xml:space="preserve"><value>保存するエフェクト</value></data>
+<data name="SaveSelectedAsTemplate" xml:space="preserve"><value>選択中のアイテムをテンプレートに登録</value></data>
+<data name="UseTextColor" xml:space="preserve"><value>文字色を使う</value></data>
+<data name="OpenPreviewImageFolder" xml:space="preserve"><value>プレビュー画像のフォルダを開く</value></data>
+<data name="PresetSettings" xml:space="preserve"><value>設定</value></data>
+<data name="ChangePreviewBackground" xml:space="preserve"><value>プレビューの背景色を変更</value></data>
+<data name="NoBackground" xml:space="preserve"><value>背景色なし</value></data>
+<data name="DeleteAllVariants" xml:space="preserve"><value>パターンをまとめて削除</value></data>
+<data name="ConfirmDeleteGroup" xml:space="preserve"><value>「{0}」のパターン {1} 個をすべて削除しますか？</value></data>
+<data name="ConfirmDeleteGroups" xml:space="preserve"><value>{0} 件のプリセットを、パターンごとすべて削除しますか？</value></data>
+<data name="ImportedPresets" xml:space="preserve"><value>{0} 件のプリセットを追加しました。</value></data>
+<data name="ImportSkipped" xml:space="preserve"><value>{0} 件は読み込めない形式のため、追加しませんでした。</value></data>
+<data name="ImportMissingEffects" xml:space="preserve"><value>一部のエフェクトは読み込めませんでした。必要なプラグインが入っていない可能性があります。</value></data>
+<data name="ImportFailedFiles" xml:space="preserve"><value>読み込めなかったファイル: {0}</value></data>
+<data name="AddCheckedEffects" xml:space="preserve"><value>選択済みのエフェクトを追加</value></data>
+<data name="TemplateFieldColumnItem" xml:space="preserve"><value>入力する項目</value></data>
+<data name="TemplateFieldColumnLabel" xml:space="preserve"><value>入力画面に出す名前</value></data>
 </root>

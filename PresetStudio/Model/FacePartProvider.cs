@@ -32,7 +32,7 @@ namespace PresetStudio.Model
             ("他", "Etc1"),
         ];
 
-        private static readonly Dictionary<string, (DateTime WriteTime, PsdTree Tree)> psdCache = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, (DateTime WriteTime, PsdTree Tree)> psdCache = [with(StringComparer.OrdinalIgnoreCase)];
 
         public static async Task<List<FacePartOption>> CreateOptionsAsync(Character character, ITachieFaceParameter face)
         {

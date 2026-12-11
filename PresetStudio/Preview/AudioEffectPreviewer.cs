@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Threading;
 using NAudio.Wave;
 using PresetStudio.Settings;
 using YukkuriMovieMaker.Player.Audio.Effects;
@@ -18,10 +19,61 @@ namespace PresetStudio.Preview
         private static AudioSample? defaultSample;
         private static (string Path, AudioSample Sample)? fileSample;
         private static WaveOut? output;
+        private static SeekableSamples? playing;
+
+        // 再生位置のバーを動かすための時計。鳴らしているあいだだけ動かす
+        private static DispatcherTimer? progressTimer;
+
+        // 再生位置 = 最後に動かした位置 + そこから実際に鳴った量。WaveOut は先読みするので、読んだ位置ではなく鳴った量で数える
+        private static long seekBase;
+        private static long playedAtSeek;
 
         public static object? PlayingKey { get; private set; }
 
         public static event Action? PlaybackChanged;
+
+        /// <summary>再生中、再生位置のバーを描き直す間隔で呼ばれる</summary>
+        public static event Action? ProgressChanged;
+
+        /// <summary>鳴らしている音の再生位置（0～1）。鳴らしていなければ 0</summary>
+        public static double Progress
+        {
+            get
+            {
+                if (output is not { } player || playing is not { Length: > 0 } samples)
+                    return 0;
+
+                long played;
+                try
+                {
+                    played = player.GetPosition();
+                }
+                catch
+                {
+                    return 0;
+                }
+
+                return Math.Clamp((double)(seekBase + played - playedAtSeek) / samples.Length, 0, 1);
+            }
+        }
+
+        public static void Seek(double ratio)
+        {
+            if (output is not { } player || playing is not { } samples)
+                return;
+
+            var position = samples.Seek((long)(Math.Clamp(ratio, 0, 1) * samples.Length));
+            try
+            {
+                playedAtSeek = player.GetPosition();
+                seekBase = position;
+            }
+            catch
+            {
+            }
+
+            ProgressChanged?.Invoke();
+        }
 
         public static AudioSample GetSample()
         {
@@ -158,7 +210,7 @@ namespace PresetStudio.Preview
             Stop();
             var bytes = new byte[samples.Length * sizeof(float)];
             Buffer.BlockCopy(samples, 0, bytes, 0, bytes.Length);
-            var provider = new RawSourceWaveStream(new MemoryStream(bytes), WaveFormat.CreateIeeeFloatWaveFormat(hz, 2));
+            var provider = new SeekableSamples(bytes, WaveFormat.CreateIeeeFloatWaveFormat(hz, 2));
             var player = new WaveOut();
             player.Init(provider);
             player.Volume = (float)Math.Clamp(PresetStudioSettings.Default.AudioPreviewVolume / 100, 0, 1);
@@ -168,13 +220,19 @@ namespace PresetStudio.Preview
                     return;
 
                 output = null;
+                playing = null;
                 PlayingKey = null;
+                progressTimer?.Stop();
                 player.Dispose();
                 PlaybackChanged?.Invoke();
             };
             output = player;
+            playing = provider;
+            seekBase = 0;
+            playedAtSeek = 0;
             PlayingKey = key;
             player.Play();
+            StartProgressTimer();
             PlaybackChanged?.Invoke();
         }
 
@@ -190,10 +248,23 @@ namespace PresetStudio.Preview
                 return;
 
             output = null;
+            playing = null;
             PlayingKey = null;
+            progressTimer?.Stop();
             player.Stop();
             player.Dispose();
             PlaybackChanged?.Invoke();
+        }
+
+        private static void StartProgressTimer()
+        {
+            if (progressTimer is null)
+            {
+                progressTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
+                progressTimer.Tick += (_, _) => ProgressChanged?.Invoke();
+            }
+
+            progressTimer.Start();
         }
 
         public static double[] GetPeaks(float[] samples, int columns)
@@ -214,6 +285,37 @@ namespace PresetStudio.Preview
             }
 
             return peaks;
+        }
+
+        /// <summary>鳴らしている途中でも再生位置を動かせる音。WaveOut は別スレッドから読むのでロックする</summary>
+        private sealed class SeekableSamples(byte[] bytes, WaveFormat format) : IWaveProvider
+        {
+            private readonly Lock gate = new();
+            private int position;
+
+            public WaveFormat WaveFormat => format;
+
+            public long Length => bytes.Length;
+
+            public int Read(Span<byte> buffer)
+            {
+                lock (gate)
+                {
+                    var read = Math.Max(0, Math.Min(buffer.Length, bytes.Length - position));
+                    bytes.AsSpan(position, read).CopyTo(buffer);
+                    position += read;
+                    return read;
+                }
+            }
+
+            public long Seek(long target)
+            {
+                lock (gate)
+                {
+                    position = (int)Math.Clamp(target - target % format.BlockAlign, 0, bytes.Length);
+                    return position;
+                }
+            }
         }
 
         private sealed class SampleStream(AudioSample sample) : IAudioStream

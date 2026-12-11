@@ -1,4 +1,4 @@
-using System.Windows.Media.Imaging;
+﻿using System.Windows.Media.Imaging;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Plugin.Effects;
 using YukkuriMovieMaker.Settings;
@@ -22,6 +22,12 @@ namespace PresetStudio.Model
             : Template.Effects.Count == 0
                 ? Texts.NoEffects
                 : string.Join(Environment.NewLine, Template.Effects.Select(effect => effect.Label));
+
+        /// <summary>テンプレートの名前が変わったときに呼ぶ</summary>
+        public void RefreshName()
+        {
+            OnPropertyChanged(nameof(Name));
+        }
 
         private BitmapSource? previewImage;
         public BitmapSource? PreviewImage { get => previewImage; set => Set(ref previewImage, value); }

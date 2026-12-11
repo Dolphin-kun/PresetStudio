@@ -116,7 +116,6 @@
 <data name="Delete" xml:space="preserve"><value>حذف</value></data>
 <data name="Open" xml:space="preserve"><value>فتح</value></data>
 <data name="RenameFolder" xml:space="preserve"><value>إعادة تسمية المجلد</value></data>
-<data name="ApplyToSelected" xml:space="preserve"><value>تطبيق على العناصر المحددة</value></data>
 <data name="Apply" xml:space="preserve"><value>تطبيق</value></data>
 <data name="Rename" xml:space="preserve"><value>إعادة تسمية</value></data>
 <data name="SetCategory" xml:space="preserve"><value>تعيين الفئة</value></data>
@@ -243,4 +242,33 @@
 <data name="SplitSummary" xml:space="preserve"><value>سيتم التقسيم إلى {0} عناصر</value></data>
 <data name="ShowInItemEditor" xml:space="preserve"><value>العرض في لوحة العناصر</value></data>
 <data name="SplitAddBoundaryHint" xml:space="preserve"><value>أضف علامات التقسيم</value></data>
+<data name="ReplaceEffects" xml:space="preserve"><value>إزالة التأثيرات الموجودة عند التطبيق</value></data>
+<data name="SelectItemPreviewImage" xml:space="preserve"><value>اختيار صورة معاينة لهذا العنصر</value></data>
+<data name="ResetItemPreviewImage" xml:space="preserve"><value>إعادة تعيين صورة معاينة هذا العنصر</value></data>
+<data name="CopyImageFailed" xml:space="preserve"><value>تعذر نسخ الصورة.</value></data>
+<data name="ShowHiddenItems" xml:space="preserve"><value>إظهار العناصر المخفية</value></data>
+<data name="HideBuiltInNote" xml:space="preserve"><value>سيتم إخفاء العناصر المضمنة من القائمة فقط (لن تتغير إعدادات YMM4 نفسها). يمكنك استعادتها من «إظهار العناصر المخفية» في قائمة النقر بزر الماوس الأيمن.</value></data>
+<data name="DeleteYmm4TemplateNote" xml:space="preserve"><value>سيتم حذفه أيضًا من قوالب YMM4 نفسها.</value></data>
+<data name="DeleteTemplateBackupNote" xml:space="preserve"><value>إذا كان ضمن نسخة احتياطية عند بدء التشغيل، يمكنك استعادته من «الاستعادة من النسخة الاحتياطية».</value></data>
+<data name="ChangeDotColor" xml:space="preserve"><value>تغيير لون الأيقونة</value></data>
+<data name="IconColor" xml:space="preserve"><value>لون الأيقونة</value></data>
+<data name="BackgroundColor" xml:space="preserve"><value>لون الخلفية</value></data>
+<data name="SelectEffectsOnSave" xml:space="preserve"><value>اختيار التأثيرات المراد حفظها عند الإضافة</value></data>
+<data name="EffectsToSave" xml:space="preserve"><value>التأثيرات المراد حفظها</value></data>
+<data name="SaveSelectedAsTemplate" xml:space="preserve"><value>تسجيل العناصر المحددة كقالب</value></data>
+<data name="UseTextColor" xml:space="preserve"><value>استخدام لون النص</value></data>
+<data name="OpenPreviewImageFolder" xml:space="preserve"><value>فتح مجلد صور المعاينة</value></data>
+<data name="PresetSettings" xml:space="preserve"><value>الإعدادات</value></data>
+<data name="ChangePreviewBackground" xml:space="preserve"><value>تغيير لون خلفية المعاينة</value></data>
+<data name="NoBackground" xml:space="preserve"><value>بدون لون خلفية</value></data>
+<data name="DeleteAllVariants" xml:space="preserve"><value>حذف جميع الأنماط</value></data>
+<data name="ConfirmDeleteGroup" xml:space="preserve"><value>هل تريد حذف جميع الأنماط ({1}) لـ «{0}»؟</value></data>
+<data name="ConfirmDeleteGroups" xml:space="preserve"><value>هل تريد حذف {0} من الإعدادات المسبقة مع جميع أنماطها؟</value></data>
+<data name="ImportedPresets" xml:space="preserve"><value>تمت إضافة {0} من الإعدادات المسبقة.</value></data>
+<data name="ImportSkipped" xml:space="preserve"><value>تم تخطي {0} من العناصر لأن تنسيقها غير مدعوم.</value></data>
+<data name="ImportMissingEffects" xml:space="preserve"><value>تعذر تحميل بعض التأثيرات. قد لا تكون الإضافة المطلوبة مثبتة.</value></data>
+<data name="ImportFailedFiles" xml:space="preserve"><value>ملفات تعذرت قراءتها: {0}</value></data>
+<data name="AddCheckedEffects" xml:space="preserve"><value>إضافة التأثيرات المحددة</value></data>
+<data name="TemplateFieldColumnItem" xml:space="preserve"><value>الحقل</value></data>
+<data name="TemplateFieldColumnLabel" xml:space="preserve"><value>الاسم المعروض في النافذة</value></data>
 </root>

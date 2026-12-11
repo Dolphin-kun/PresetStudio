@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
-using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -27,17 +26,31 @@ namespace PresetStudio.ViewModel
 
         public ObservableCollection<IPreviewItem> Entries { get; } = [];
 
+        private bool isSyncingCharacters;
+
         private Character? selectedCharacter;
         public Character? SelectedCharacter
         {
             get => selectedCharacter;
             set
             {
+                // 一覧の入れ替え中や、タブの切り替え・最小化で ComboBox が一時的に null を書き戻すことがある。
+                // ユーザーが null を選ぶ手段はないので、選べるキャラクターがある間は無視して表示を元に戻す。
+                if (value is null && (isSyncingCharacters || selectedCharacter is not null && Characters.Contains(selectedCharacter)))
+                {
+                    Dispatcher.CurrentDispatcher.BeginInvoke(() => OnPropertyChanged(nameof(SelectedCharacter)), DispatcherPriority.DataBind);
+                    return;
+                }
+
                 if (!Set(ref selectedCharacter, value, nameof(SelectedCharacter), nameof(HasNoTachie)))
                     return;
 
-                if (value is not null)
-                    PresetStudioSettings.Default.TachieCharacterName = value.Name;
+                // ツールを閉じると VM が作り直されるので、選んだキャラクターは設定に保存して引き継ぐ
+                if (value is not null && Settings.TachieCharacterName != value.Name)
+                {
+                    Settings.TachieCharacterName = value.Name;
+                    Settings.Save();
+                }
                 RebuildEntries();
             }
         }
@@ -93,6 +106,8 @@ namespace PresetStudio.ViewModel
 
         public ActionCommand ApplyCommand { get; }
 
+        public ActionCommand ShowHiddenCommand { get; }
+
         private static PresetStudioSettings Settings => PresetStudioSettings.Default;
 
         public TachieTabViewModel(Func<Timeline?> getTimeline, Func<IReadOnlyList<IItem>> getSelectedItems, Action recordUndo)
@@ -109,14 +124,20 @@ namespace PresetStudio.ViewModel
                 parameter => GetTargets(parameter).Any(IsDeletable),
                 parameter => Delete(GetTargets(parameter)));
             RenameCommand = new ActionCommand(
-                parameter => GetTargets(parameter) is [var entry] && IsDeletable(entry),
+                parameter => GetTargets(parameter) is [var entry] && IsUserEntry(entry),
                 parameter => Rename(GetTargets(parameter)[0]));
+            ShowHiddenCommand = new ActionCommand(
+                _ => selectedCharacter is { } character && EntryKeys.IsHidden(EntryKeys.GetDefaultFace(character.Name)),
+                _ => ShowHidden());
             ApplyCommand = new ActionCommand(
                 parameter => (parameter as IPreviewItem ?? SelectedEntry) is FacePreset or TachieItemPreset && getTimeline() is not null,
                 parameter => Apply(parameter as IPreviewItem ?? SelectedEntry));
 
             CollectionViewSource.GetDefaultView(Entries).GroupDescriptions.Add(new PropertyGroupDescription(nameof(FacePreset.GroupLabel)));
             CollectionViewSource.GetDefaultView(EditingParts).GroupDescriptions.Add(new PropertyGroupDescription(nameof(FacePartOption.Group)));
+
+            // VM は開き直すたびに作り直される。タブの表示切り替えを待たずに、保存しておいたキャラクターで一覧を用意しておく
+            RefreshCharacters();
         }
 
         private void BeginEdit(FacePreset? face)
@@ -185,11 +206,11 @@ namespace PresetStudio.ViewModel
 
         private void SaveEditingAsNew()
         {
-            var names = Settings.FacePresets.Select(x => x.Name).Distinct().Select(x => (x, string.Empty));
-            if (NameInputViewModel.Show(Texts.SaveAsNewFace, Texts.NameLabel, names) is not { Name: var name })
+            if (ShowNameInput(Texts.SaveAsNewFace, isTachie: false, string.Empty, editingSource?.Folder ?? string.Empty) is not { Name: var name } input)
                 return;
 
             var preset = CreateEditingPreset(name);
+            preset.Folder = input.Category;
             Settings.FacePresets.Add(preset);
             Settings.Save();
             RebuildEntries();
@@ -210,7 +231,67 @@ namespace PresetStudio.ViewModel
             RebuildEntries();
         }
 
-        private static bool IsDeletable(IPreviewItem entry) => entry is FacePreset { IsDefault: false } or TachieItemPreset;
+        private static bool IsDeletable(IPreviewItem entry) => entry is FacePreset or TachieItemPreset;
+
+        private static bool IsUserEntry(IPreviewItem entry) => entry is FacePreset { IsDefault: false } or TachieItemPreset;
+
+        public static bool CanReorder(object source, object target) => !ReferenceEquals(source, target) && (source, target) switch
+        {
+            (FacePreset { IsDefault: false }, FacePreset { IsDefault: false }) => true,
+            (TachieItemPreset, TachieItemPreset) => true,
+            _ => false,
+        };
+
+        public void Reorder(object source, object target, bool after)
+        {
+            var folderChanged = (source, target) switch
+            {
+                (FacePreset from, FacePreset to) => from.Folder != to.Folder,
+                (TachieItemPreset from, TachieItemPreset to) => from.Folder != to.Folder,
+                _ => false,
+            };
+            var moved = (source, target) switch
+            {
+                (FacePreset from, FacePreset to) => ListOrder.Move(Settings.FacePresets, from, to, after),
+                (TachieItemPreset from, TachieItemPreset to) => ListOrder.Move(Settings.TachiePresets, from, to, after),
+                _ => false,
+            };
+            if (folderChanged)
+            {
+                switch (source, target)
+                {
+                    case (FacePreset from, FacePreset to):
+                        from.Folder = to.Folder;
+                        break;
+                    case (TachieItemPreset from, TachieItemPreset to):
+                        from.Folder = to.Folder;
+                        break;
+                }
+
+                // グループ分けは項目を入れ直さないと反映されない
+                Settings.Save();
+                RebuildEntries();
+                SelectedEntry = (IPreviewItem)source;
+                return;
+            }
+
+            if (!moved)
+                return;
+
+            // 一覧は保存順の部分集合なので、同じ移動をすれば選択を保ったまま並びが揃う
+            ListOrder.Move(Entries, (IPreviewItem)source, (IPreviewItem)target, after);
+            Settings.Save();
+        }
+
+        private void ShowHidden()
+        {
+            if (selectedCharacter is not { } character)
+                return;
+
+            Settings.HiddenEntries.Remove(EntryKeys.GetDefaultFace(character.Name));
+            Settings.Save();
+            RebuildEntries();
+        }
 
         public void SetSelected(IEnumerable<object> items)
         {
@@ -232,17 +313,43 @@ namespace PresetStudio.ViewModel
         public void RefreshCharacters()
         {
             var characters = CharacterProvider.GetCharacters(getTimeline()).ToList();
-            if (characters.SequenceEqual(Characters))
-                return;
-
             var name = selectedCharacter?.Name ?? Settings.TachieCharacterName;
-            Characters.Clear();
-            foreach (var character in characters)
-                Characters.Add(character);
+            if (!characters.SequenceEqual(Characters))
+            {
+                // Clear して入れ直すと ComboBox の選択が外れるので、差分だけ入れ替える
+                isSyncingCharacters = true;
+                try
+                {
+                    for (var i = Characters.Count - 1; i >= 0; i--)
+                    {
+                        if (!characters.Contains(Characters[i]))
+                            Characters.RemoveAt(i);
+                    }
 
-            SelectedCharacter = Characters.FirstOrDefault(character => character.Name == name)
+                    for (var i = 0; i < characters.Count; i++)
+                    {
+                        var index = Characters.IndexOf(characters[i]);
+                        if (index < 0)
+                            Characters.Insert(i, characters[i]);
+                        else if (index != i)
+                            Characters.Move(index, i);
+                    }
+                }
+                finally
+                {
+                    isSyncingCharacters = false;
+                }
+            }
+
+            var target = (selectedCharacter is not null && Characters.Contains(selectedCharacter) ? selectedCharacter : null)
+                ?? Characters.FirstOrDefault(character => character.Name == name)
                 ?? Characters.FirstOrDefault(CharacterProvider.HasTachie)
                 ?? Characters.FirstOrDefault();
+
+            if (ReferenceEquals(target, selectedCharacter))
+                OnPropertyChanged(nameof(SelectedCharacter));
+            else
+                SelectedCharacter = target;
         }
 
         public void RebuildEntries()
@@ -251,12 +358,13 @@ namespace PresetStudio.ViewModel
             if (selectedCharacter is not { } character)
                 return;
 
-            if (CharacterProvider.HasTachie(character))
+            if (CharacterProvider.HasTachie(character) && !EntryKeys.IsHidden(EntryKeys.GetDefaultFace(character.Name)))
                 Entries.Add(GetDefaultFace(character));
-            foreach (var face in Settings.FacePresets.Where(face => face.CharacterName == character.Name))
+            // グループは最初に出てきた順に並ぶので、フォルダなしを先にしてフォルダ名順に並べる（OrderBy は安定なので中は保存順のまま）
+            foreach (var face in Settings.FacePresets.Where(face => face.CharacterName == character.Name).OrderBy(face => face.Folder.Length > 0).ThenBy(face => face.Folder, StringComparer.CurrentCulture))
                 Entries.Add(face);
 
-            foreach (var tachie in Settings.TachiePresets.Where(tachie => tachie.CharacterName == character.Name))
+            foreach (var tachie in Settings.TachiePresets.Where(tachie => tachie.CharacterName == character.Name).OrderBy(tachie => tachie.Folder.Length > 0).ThenBy(tachie => tachie.Folder, StringComparer.CurrentCulture))
                 Entries.Add(tachie);
         }
 
@@ -292,8 +400,7 @@ namespace PresetStudio.ViewModel
 
             var isTachie = item is TachieItem;
             var title = isTachie ? Texts.SaveTachieItem : Texts.SaveFace;
-            var names = (isTachie ? Settings.TachiePresets.Select(x => x.Name) : Settings.FacePresets.Select(x => x.Name)).Distinct().Select(x => (x, string.Empty));
-            if (NameInputViewModel.Show(title, Texts.NameLabel, names) is not { Name: var name })
+            if (ShowNameInput(title, isTachie, string.Empty, string.Empty) is not { Name: var name, Category: var folder })
                 return;
 
             Character character;
@@ -304,15 +411,15 @@ namespace PresetStudio.ViewModel
                     var clone = (TachieItem)tachie.GetClone();
                     clone.Frame = 0;
                     clone.Layer = 0;
-                    Settings.TachiePresets.Add(new TachieItemPreset { Name = name, CharacterName = character.Name, Item = clone });
+                    Settings.TachiePresets.Add(new TachieItemPreset { Name = name, CharacterName = character.Name, Item = clone, Folder = folder });
                     break;
                 case TachieFaceItem face:
                     character = face.Character;
-                    Settings.FacePresets.Add(CreateFacePreset(name, character, face.TachieFaceParameter, face.TachieFaceEffects));
+                    Settings.FacePresets.Add(CreateFacePreset(name, folder, character, face.TachieFaceParameter, face.TachieFaceEffects));
                     break;
                 case VoiceItem voice:
                     character = voice.Character;
-                    Settings.FacePresets.Add(CreateFacePreset(name, character, voice.TachieFaceParameter, voice.TachieFaceEffects));
+                    Settings.FacePresets.Add(CreateFacePreset(name, folder, character, voice.TachieFaceParameter, voice.TachieFaceEffects));
                     break;
                 default:
                     return;
@@ -324,9 +431,28 @@ namespace PresetStudio.ViewModel
             RebuildEntries();
         }
 
-        private static FacePreset CreateFacePreset(string name, Character character, ITachieFaceParameter parameter, ImmutableList<IVideoEffect> effects) => new()
+        /// <summary>名前とフォルダを入れてもらう。フォルダ欄には同じ種類の既存のフォルダを候補に出す</summary>
+        private static NameInputResult? ShowNameInput(string title, bool isTachie, string initialName, string initialFolder)
+        {
+            var entries = isTachie
+                ? Settings.TachiePresets.Select(x => (x.Name, x.Folder))
+                : Settings.FacePresets.Select(x => (x.Name, x.Folder));
+            var list = entries.ToList();
+            var folders = list.Select(x => x.Folder).Where(x => x.Length > 0).Distinct().Order(StringComparer.CurrentCulture).ToList();
+            return NameInputViewModel.Show(
+                title,
+                Texts.NameLabel,
+                initialName.Length == 0 ? list.DistinctBy(x => x.Name) : [],
+                folders,
+                initialName,
+                initialFolder,
+                categoryPlaceHolder: Texts.Folder);
+        }
+
+        private static FacePreset CreateFacePreset(string name, string folder, Character character, ITachieFaceParameter parameter, ImmutableList<IVideoEffect> effects) => new()
         {
             Name = name,
+            Folder = folder,
             CharacterName = character.Name,
             FaceParameter = YmmJson.GetClone(parameter),
             FaceEffects = CloneEffects(effects),
@@ -342,6 +468,8 @@ namespace PresetStudio.ViewModel
                 return;
 
             var message = targets.Count == 1 ? string.Format(Texts.ConfirmDelete, GetName(targets[0])) : string.Format(Texts.ConfirmDeleteCount, targets.Count);
+            if (targets.Any(target => target is FacePreset { IsDefault: true }))
+                message += Environment.NewLine + Texts.HideBuiltInNote;
             if (!PresetLibrary.Confirm(message))
                 return;
 
@@ -349,6 +477,9 @@ namespace PresetStudio.ViewModel
             {
                 switch (target)
                 {
+                    case FacePreset { IsDefault: true } face:
+                        EntryKeys.Hide(EntryKeys.GetDefaultFace(face.CharacterName));
+                        break;
                     case FacePreset face:
                         Settings.FacePresets.Remove(face);
                         break;
@@ -362,22 +493,36 @@ namespace PresetStudio.ViewModel
             RebuildEntries();
         }
 
-        private static void Rename(IPreviewItem entry)
+        private void Rename(IPreviewItem entry)
         {
-            if (NameInputViewModel.Show(Texts.Rename, Texts.NameLabel, [], initialName: GetName(entry)) is not { Name: var name })
+            var (isTachie, currentFolder) = entry switch
+            {
+                FacePreset face => (false, face.Folder),
+                TachieItemPreset tachie => (true, tachie.Folder),
+                _ => (false, string.Empty),
+            };
+            if (ShowNameInput(Texts.Rename, isTachie, GetName(entry), currentFolder) is not { Name: var name, Category: var folder })
                 return;
 
             switch (entry)
             {
                 case FacePreset face:
                     face.Name = name;
+                    face.Folder = folder;
                     break;
                 case TachieItemPreset tachie:
                     tachie.Name = name;
+                    tachie.Folder = folder;
                     break;
             }
 
             Settings.Save();
+            if (TachieFolder.Normalize(folder) != currentFolder)
+            {
+                // グループ分けは項目を入れ直さないと反映されない
+                RebuildEntries();
+                SelectedEntry = entry;
+            }
         }
 
         private static string GetName(IPreviewItem entry) => entry switch

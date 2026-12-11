@@ -116,7 +116,6 @@
 <data name="Delete" xml:space="preserve"><value>Eliminar</value></data>
 <data name="Open" xml:space="preserve"><value>Abrir</value></data>
 <data name="RenameFolder" xml:space="preserve"><value>Cambiar nombre de carpeta</value></data>
-<data name="ApplyToSelected" xml:space="preserve"><value>Aplicar a los elementos seleccionados</value></data>
 <data name="Apply" xml:space="preserve"><value>Aplicar</value></data>
 <data name="Rename" xml:space="preserve"><value>Cambiar nombre</value></data>
 <data name="SetCategory" xml:space="preserve"><value>Establecer categoría</value></data>
@@ -243,4 +242,33 @@
 <data name="SplitSummary" xml:space="preserve"><value>Se dividirá en {0} elementos</value></data>
 <data name="ShowInItemEditor" xml:space="preserve"><value>Mostrar en el panel de elementos</value></data>
 <data name="SplitAddBoundaryHint" xml:space="preserve"><value>Añade marcas de división</value></data>
+<data name="ReplaceEffects" xml:space="preserve"><value>Quitar los efectos existentes al aplicar</value></data>
+<data name="SelectItemPreviewImage" xml:space="preserve"><value>Seleccionar imagen de vista previa para este elemento</value></data>
+<data name="ResetItemPreviewImage" xml:space="preserve"><value>Restablecer la imagen de vista previa de este elemento</value></data>
+<data name="CopyImageFailed" xml:space="preserve"><value>No se pudo copiar la imagen.</value></data>
+<data name="ShowHiddenItems" xml:space="preserve"><value>Mostrar elementos ocultos</value></data>
+<data name="HideBuiltInNote" xml:space="preserve"><value>Los elementos integrados solo se ocultan de la lista (no se cambia la configuración de YMM4). Puedes recuperarlos con «Mostrar elementos ocultos» en el menú contextual.</value></data>
+<data name="DeleteYmm4TemplateNote" xml:space="preserve"><value>También se eliminará de las plantillas de YMM4.</value></data>
+<data name="DeleteTemplateBackupNote" xml:space="preserve"><value>Si está en una copia de seguridad de inicio, puedes recuperarla con «Restaurar desde copia de seguridad».</value></data>
+<data name="ChangeDotColor" xml:space="preserve"><value>Cambiar color del icono</value></data>
+<data name="IconColor" xml:space="preserve"><value>Color del icono</value></data>
+<data name="BackgroundColor" xml:space="preserve"><value>Color de fondo</value></data>
+<data name="SelectEffectsOnSave" xml:space="preserve"><value>Elegir los efectos que se guardan al añadir</value></data>
+<data name="EffectsToSave" xml:space="preserve"><value>Efectos que se guardarán</value></data>
+<data name="SaveSelectedAsTemplate" xml:space="preserve"><value>Registrar los elementos seleccionados como plantilla</value></data>
+<data name="UseTextColor" xml:space="preserve"><value>Usar color del texto</value></data>
+<data name="OpenPreviewImageFolder" xml:space="preserve"><value>Abrir carpeta de imágenes de vista previa</value></data>
+<data name="PresetSettings" xml:space="preserve"><value>Configuración</value></data>
+<data name="ChangePreviewBackground" xml:space="preserve"><value>Cambiar color de fondo de la vista previa</value></data>
+<data name="NoBackground" xml:space="preserve"><value>Sin color de fondo</value></data>
+<data name="DeleteAllVariants" xml:space="preserve"><value>Eliminar todos los patrones</value></data>
+<data name="ConfirmDeleteGroup" xml:space="preserve"><value>¿Eliminar los {1} patrones de «{0}»?</value></data>
+<data name="ConfirmDeleteGroups" xml:space="preserve"><value>¿Eliminar {0} ajustes preestablecidos con todos sus patrones?</value></data>
+<data name="ImportedPresets" xml:space="preserve"><value>Se añadieron {0} ajustes preestablecidos.</value></data>
+<data name="ImportSkipped" xml:space="preserve"><value>Se omitieron {0} entradas porque su formato no es compatible.</value></data>
+<data name="ImportMissingEffects" xml:space="preserve"><value>No se pudieron cargar algunos efectos. Puede que falte un plugin necesario.</value></data>
+<data name="ImportFailedFiles" xml:space="preserve"><value>Archivos que no se pudieron leer: {0}</value></data>
+<data name="AddCheckedEffects" xml:space="preserve"><value>Añadir los efectos seleccionados</value></data>
+<data name="TemplateFieldColumnItem" xml:space="preserve"><value>Campo</value></data>
+<data name="TemplateFieldColumnLabel" xml:space="preserve"><value>Nombre en el diálogo</value></data>
 </root>

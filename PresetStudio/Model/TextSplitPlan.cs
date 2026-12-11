@@ -142,7 +142,7 @@ namespace PresetStudio.Model
             if (source is not null)
                 TextStyleApplier.Apply(selectedTemplate, source, parts & ~TextStyleParts.Layout);
 
-            var reset = source is null ? (Func<TextDecoration, TextDecoration>)(decoration => decoration) : CreateReset(parts);
+            var reset = source is null ? (decoration => decoration) : CreateReset(parts);
             var remaining = new Piece(text, remainingIndices, bases, (TextItem)target.GetClone(), decoration => decoration, false);
             var selected = new Piece(text, selectedIndices, bases, selectedTemplate, reset, true);
             return new TextSplitPlan(target, text, bases, frame, [remaining, selected]);

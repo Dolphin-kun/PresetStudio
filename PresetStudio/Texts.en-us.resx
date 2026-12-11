@@ -116,7 +116,6 @@
 <data name="Delete" xml:space="preserve"><value>Delete</value></data>
 <data name="Open" xml:space="preserve"><value>Open</value></data>
 <data name="RenameFolder" xml:space="preserve"><value>Rename folder</value></data>
-<data name="ApplyToSelected" xml:space="preserve"><value>Apply to selected items</value></data>
 <data name="Apply" xml:space="preserve"><value>Apply</value></data>
 <data name="Rename" xml:space="preserve"><value>Rename</value></data>
 <data name="SetCategory" xml:space="preserve"><value>Set category</value></data>
@@ -243,4 +242,33 @@
 <data name="SplitSummary" xml:space="preserve"><value>Splits into {0} items</value></data>
 <data name="ShowInItemEditor" xml:space="preserve"><value>Show in item panel</value></data>
 <data name="SplitAddBoundaryHint" xml:space="preserve"><value>Add split markers</value></data>
+<data name="ReplaceEffects" xml:space="preserve"><value>Remove existing effects when applying</value></data>
+<data name="SelectItemPreviewImage" xml:space="preserve"><value>Select preview image for this item</value></data>
+<data name="ResetItemPreviewImage" xml:space="preserve"><value>Reset preview image for this item</value></data>
+<data name="CopyImageFailed" xml:space="preserve"><value>Could not copy the image.</value></data>
+<data name="ShowHiddenItems" xml:space="preserve"><value>Show hidden items</value></data>
+<data name="HideBuiltInNote" xml:space="preserve"><value>Built-in items are only hidden from the list (YMM4's own settings are not changed). You can bring them back with "Show hidden items" in the right-click menu.</value></data>
+<data name="DeleteYmm4TemplateNote" xml:space="preserve"><value>This also deletes it from YMM4's own templates.</value></data>
+<data name="DeleteTemplateBackupNote" xml:space="preserve"><value>If it is in a startup backup, you can bring it back with "Restore from backup".</value></data>
+<data name="ChangeDotColor" xml:space="preserve"><value>Change icon color</value></data>
+<data name="IconColor" xml:space="preserve"><value>Icon color</value></data>
+<data name="BackgroundColor" xml:space="preserve"><value>Background color</value></data>
+<data name="SelectEffectsOnSave" xml:space="preserve"><value>Choose which effects to save when adding</value></data>
+<data name="EffectsToSave" xml:space="preserve"><value>Effects to save</value></data>
+<data name="SaveSelectedAsTemplate" xml:space="preserve"><value>Register selected items as a template</value></data>
+<data name="UseTextColor" xml:space="preserve"><value>Use text color</value></data>
+<data name="OpenPreviewImageFolder" xml:space="preserve"><value>Open preview image folder</value></data>
+<data name="PresetSettings" xml:space="preserve"><value>Settings</value></data>
+<data name="ChangePreviewBackground" xml:space="preserve"><value>Change preview background color</value></data>
+<data name="NoBackground" xml:space="preserve"><value>No background color</value></data>
+<data name="DeleteAllVariants" xml:space="preserve"><value>Delete all patterns</value></data>
+<data name="ConfirmDeleteGroup" xml:space="preserve"><value>Delete all {1} patterns of "{0}"?</value></data>
+<data name="ConfirmDeleteGroups" xml:space="preserve"><value>Delete {0} presets including all their patterns?</value></data>
+<data name="ImportedPresets" xml:space="preserve"><value>Added {0} presets.</value></data>
+<data name="ImportSkipped" xml:space="preserve"><value>{0} entries were skipped because their format is not supported.</value></data>
+<data name="ImportMissingEffects" xml:space="preserve"><value>Some effects could not be loaded. A required plugin may not be installed.</value></data>
+<data name="ImportFailedFiles" xml:space="preserve"><value>Files that could not be read: {0}</value></data>
+<data name="AddCheckedEffects" xml:space="preserve"><value>Add the selected effects</value></data>
+<data name="TemplateFieldColumnItem" xml:space="preserve"><value>Field</value></data>
+<data name="TemplateFieldColumnLabel" xml:space="preserve"><value>Name shown in the dialog</value></data>
 </root>

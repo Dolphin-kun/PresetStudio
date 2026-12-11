@@ -9,7 +9,6 @@ using PresetStudio.Preview;
 using PresetStudio.Settings;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Plugin;
-using YukkuriMovieMaker.Plugin.Effects;
 using YukkuriMovieMaker.Project;
 using YukkuriMovieMaker.Project.Items;
 using YukkuriMovieMaker.Plugin.Transition;
@@ -30,8 +29,8 @@ namespace PresetStudio.ViewModel
         private readonly Action recordUndo;
         private IReadOnlyList<ITransitionEntry> selectedRules = [];
         private RuleImageAnimation? animation;
-        private readonly Dictionary<string, (DateTime WriteTime, RuleImagePreset Rule)> ruleCache = new(StringComparer.OrdinalIgnoreCase);
-        private readonly HashSet<RuleImagePreset> pendingThumbnails = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<string, (DateTime WriteTime, RuleImagePreset Rule)> ruleCache = [with(StringComparer.OrdinalIgnoreCase)];
+        private readonly HashSet<RuleImagePreset> pendingThumbnails = [with(ReferenceEqualityComparer.Instance)];
 
         public ObservableCollection<ITransitionEntry> Rules { get; } = [];
 
@@ -136,8 +135,7 @@ namespace PresetStudio.ViewModel
             StopAnimation();
             var owned = Records
                 .Where(record => File.Exists(record.Path))
-                .Select(record => GetRule(record.Path, record.Name, RuleImageSource.PresetStudio))
-                .OrderBy(rule => rule.Name, nameComparer);
+                .Select(record => GetRule(record.Path, record.Name, RuleImageSource.PresetStudio));
             var ownedPaths = Records.Select(record => Path.GetFullPath(record.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var user = GetFiles(UserTransitionDirectory)
                 .Where(path => !ownedPaths.Contains(path))
@@ -147,13 +145,30 @@ namespace PresetStudio.ViewModel
                 .Select(path => GetRule(path, Path.GetFileNameWithoutExtension(path), RuleImageSource.Bundled));
 
             transitions ??= CreateTransitions();
+            var entries = transitions.Concat<ITransitionEntry>(owned).Concat(user).Concat(bundled).ToList();
+
+            // タブを開くたびに呼ばれる。中身が変わっていなければ一覧を作り直さない（作り直すと表示が重い）
+            if (Rules.SequenceEqual(entries, ReferenceEqualityComparer.Instance))
+                return;
 
             Rules.Clear();
-            foreach (var transition in transitions)
-                Rules.Add(transition);
+            foreach (var entry in entries)
+                Rules.Add(entry);
+        }
 
-            foreach (var rule in owned.Concat(user).Concat(bundled))
-                Rules.Add(rule);
+        public static bool CanReorder(object source, object target) =>
+            !ReferenceEquals(source, target) && source is RuleImagePreset { IsOwned: true } && target is RuleImagePreset { IsOwned: true };
+
+        public void Reorder(object source, object target, bool after)
+        {
+            if (!CanReorder(source, target)
+                || Records.FirstOrDefault(record => IsSamePath(record.Path, ((RuleImagePreset)source).Path)) is not { } from
+                || Records.FirstOrDefault(record => IsSamePath(record.Path, ((RuleImagePreset)target).Path)) is not { } to
+                || !ListOrder.Move(Records, from, to, after))
+                return;
+
+            PresetStudioSettings.Default.Save();
+            Refresh();
         }
 
         private RuleImagePreset GetRule(string path, string name, RuleImageSource source)
@@ -373,7 +388,7 @@ namespace PresetStudio.ViewModel
             {
                 TransitionPreset transition => (transition.Plugin, null),
                 RuleImagePreset rule => (TransitionFactory.OrderdPlugins.FirstOrDefault(plugin => plugin.GetType().Name == "RuleImageTransitionPlugin"), rule.Path),
-                _ => (null, (string?)null),
+                _ => (null, null),
             };
             if (plugin is null)
                 return false;
@@ -393,7 +408,7 @@ namespace PresetStudio.ViewModel
                         continue;
 
                     SetFile(effect, file);
-                    item.VideoEffects = item.VideoEffects.Add(effect);
+                    VoiceJimaku.AddEffects(item, [effect]);
                 }
             }
             else if (!AddTransitionItem(timeline, plugin, file, placement))

@@ -1,5 +1,4 @@
 using System.Reflection;
-using PresetStudio.Commons;
 using PresetStudio.Model;
 using PresetStudio.View;
 using PresetStudio.ViewModel;
@@ -16,7 +15,7 @@ namespace PresetStudio
         public Type ViewType => typeof(PresetStudioView);
 
         public PluginDetailsAttribute Details => GetType().GetCustomAttribute<PluginDetailsAttribute>() ?? new();
-        public IPluginUpdater? Updater { get; } = new Ymm4InfoPluginUpdater<PresetStudioPlugin>("3161829460292123");
+        public IPluginUpdater? Updater { get; } = new GitHubReleasesPluginUpdater<PresetStudioPlugin>("Dolphin-kun", "PresetStudio");
 
         public PresetStudioPlugin()
         {

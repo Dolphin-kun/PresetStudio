@@ -30,6 +30,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="26" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="26" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
@@ -45,7 +46,7 @@
                       IsEditable="True"
                       VerticalContentAlignment="Center"
                       Visibility="{Binding HasCategorySuggestions, Converter={StaticResource BooleanToVisibilityConverter}}"
-                      ItemsSource="{Binding Categorys}"
+                      ItemsSource="{Binding Categories}"
                       Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}" />
             <TextBox x:Name="CategoryTextBox"
                      VerticalContentAlignment="Center"
@@ -120,7 +121,28 @@
             </TextBlock>
         </Grid>
 
-        <Button Grid.Row="2"
+        <!-- 名前と一緒に選ぶ項目。保存するエフェクトを選ぶときに使う -->
+        <StackPanel Grid.Row="2"
+                    Grid.ColumnSpan="2"
+                    Margin="6,6,6,4"
+                    Visibility="{Binding HasChoices, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <TextBlock Margin="0,0,0,4"
+                       Text="{Binding ChoicesHeader}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Choices}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Margin="0,2"
+                                      Content="{Binding Label}"
+                                      IsChecked="{Binding IsChecked}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+
+        <Button Grid.Row="3"
                 Grid.ColumnSpan="2"
                 HorizontalAlignment="Right"
                 Width="100"
