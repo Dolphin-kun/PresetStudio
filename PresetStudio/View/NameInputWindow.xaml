@@ -121,7 +121,6 @@
             </TextBlock>
         </Grid>
 
-        <!-- 名前と一緒に選ぶ項目。保存するエフェクトを選ぶときに使う -->
         <StackPanel Grid.Row="2"
                     Grid.ColumnSpan="2"
                     Margin="6,6,6,4"

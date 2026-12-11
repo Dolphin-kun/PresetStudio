@@ -6,9 +6,6 @@ using YukkuriMovieMaker.Plugin.Effects;
 
 namespace PresetStudio.View
 {
-    /// <summary>
-    /// YMM4 のアイテム編集にあるエフェクト一覧で、いま選んでいるエフェクトを読む
-    /// </summary>
     internal static class EffectEditorSelection
     {
         public static IReadOnlyList<IVideoEffect> GetSelected(ImmutableList<IVideoEffect> effects) =>
@@ -21,7 +18,6 @@ namespace PresetStudio.View
                 ? Order(effects, found.SelectedEffects)
                 : [];
 
-        // 選んだ順ではなく、アイテムに付いている順に並べる
         private static List<T> Order<T>(ImmutableList<T> effects, IEnumerable<T>? selected) where T : class
         {
             var set = new HashSet<T>(selected ?? [], ReferenceEqualityComparer.Instance);

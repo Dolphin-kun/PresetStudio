@@ -5,16 +5,11 @@ using PresetStudio.Preview;
 
 namespace PresetStudio.View
 {
-    /// <summary>
-    /// 音を鳴らしているカードの下端に出す、細い再生位置のバー。クリック・ドラッグで再生位置を動かせる。
-    /// DataContext が鳴らしているもの（AudioEffectPreviewer.PlayingKey）のときだけ表示する
-    /// </summary>
     internal sealed class PlaybackBar : FrameworkElement
     {
         private const double BarHeight = 3;
         private const double HoverBarHeight = 5;
 
-        // バーは細いが、つかみやすいように当たり判定は少し高くとる
         private const double HitHeight = 10;
 
         private static readonly Brush TrackBrush = CreateTrackBrush();
@@ -96,7 +91,6 @@ namespace PresetStudio.View
             if (!isActive)
                 return;
 
-            // カードの選択やクリックでの再生・停止に渡さない
             e.Handled = true;
             CaptureMouse();
             SeekTo(e.GetPosition(this));

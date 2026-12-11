@@ -23,7 +23,6 @@
             <RowDefinition Height="26" />
         </Grid.RowDefinitions>
 
-        <!-- ColorPicker は色見本のボタンで、高さを決めないとつぶれて見えなくなる -->
         <Grid Margin="8,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />

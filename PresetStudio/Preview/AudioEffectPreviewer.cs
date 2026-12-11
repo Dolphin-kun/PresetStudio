@@ -21,10 +21,8 @@ namespace PresetStudio.Preview
         private static WaveOut? output;
         private static SeekableSamples? playing;
 
-        // 再生位置のバーを動かすための時計。鳴らしているあいだだけ動かす
         private static DispatcherTimer? progressTimer;
 
-        // 再生位置 = 最後に動かした位置 + そこから実際に鳴った量。WaveOut は先読みするので、読んだ位置ではなく鳴った量で数える
         private static long seekBase;
         private static long playedAtSeek;
 
@@ -32,10 +30,8 @@ namespace PresetStudio.Preview
 
         public static event Action? PlaybackChanged;
 
-        /// <summary>再生中、再生位置のバーを描き直す間隔で呼ばれる</summary>
         public static event Action? ProgressChanged;
 
-        /// <summary>鳴らしている音の再生位置（0～1）。鳴らしていなければ 0</summary>
         public static double Progress
         {
             get
@@ -287,7 +283,6 @@ namespace PresetStudio.Preview
             return peaks;
         }
 
-        /// <summary>鳴らしている途中でも再生位置を動かせる音。WaveOut は別スレッドから読むのでロックする</summary>
         private sealed class SeekableSamples(byte[] bytes, WaveFormat format) : IWaveProvider
         {
             private readonly Lock gate = new();

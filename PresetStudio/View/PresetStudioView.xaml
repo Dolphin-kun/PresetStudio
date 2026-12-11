@@ -10,7 +10,6 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
-        <!-- プレビューの背景。設定に合わせてコードから差し替える -->
         <SolidColorBrush x:Key="PreviewBackgroundBrush" Color="Transparent" />
 
         <Style x:Key="ToolBarButtonStyle"
@@ -413,8 +412,6 @@
             <EventSetter Event="Loaded" Handler="AudioEffectItem_Loaded" />
         </Style>
 
-        <!-- プレビューのみ表示ではプレビューの下にタイトルを置いたカードにする。
-             枠線は選択・ホバーの線と二重に見えるので付けず、余白もなくして項目の線がカードの縁になるようにする -->
         <Style x:Key="CardBorderStyle" TargetType="Border">
             <Setter Property="Margin" Value="4" />
             <Setter Property="Background" Value="Transparent" />
@@ -436,7 +433,6 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
 
-        <!-- パターンを切り替える〇。色は既定で文字色 -->
         <Style x:Key="VariantDotStyle" TargetType="Button">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
@@ -565,7 +561,6 @@
                            Width="{Binding (view:ThumbnailSize.Layout).Width, RelativeSource={RelativeSource AncestorType=ListBox}}"
                            Height="{Binding (view:ThumbnailSize.Layout).Height, RelativeSource={RelativeSource AncestorType=ListBox}}"
                            Stretch="Uniform" />
-                    <!-- 音声を含むテンプレートを鳴らしているときだけ出る -->
                     <view:PlaybackBar />
                     <TextBlock Grid.Row="1"
                                Text="{Binding Name}"
@@ -611,7 +606,6 @@
                             <Style TargetType="Grid">
                                 <Setter Property="ToolTip" Value="{Binding ToolTipText}" />
                                 <Style.Triggers>
-                                    <!-- プレビューのみ表示ではパターンを〇で示すので、一覧のツールチップは出さない -->
                                     <DataTrigger Binding="{Binding (view:ThumbnailSize.Layout).IsPreviewOnly, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
                                         <Setter Property="ToolTip" Value="{x:Null}" />
                                     </DataTrigger>
@@ -641,7 +635,6 @@
                                    FontSize="11"
                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
                                    Visibility="{Binding HasTags, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <!-- 入りきらないエフェクトは省略し、ホバーですべて出す -->
                         <TextBlock Text="{Binding EffectText}"
                                    ToolTip="{Binding EffectToolTipText}"
                                    HorizontalAlignment="Center"
@@ -651,7 +644,6 @@
                                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
                                    Visibility="{Binding HasEffects, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </StackPanel>
-                    <!-- 左にタイトルとエフェクトの一覧、右にパターンの〇を折り返して並べる -->
                     <Border Grid.Row="2"
                             Style="{StaticResource CardFooterStyle}"
                             Height="{Binding (view:ThumbnailSize.Layout).PresetCardFooterHeight, RelativeSource={RelativeSource AncestorType=ListBox}}">
@@ -663,7 +655,6 @@
                                           ItemsSource="{Binding Nodes}"
                                           MaxWidth="{Binding (view:ThumbnailSize.Layout).DotAreaWidth, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                           Visibility="{Binding HasVariants, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <!-- パターンが多くて入りきらないときはページに分け、最後の枠を「+N」にする。表示中のパターンがあるページを出す -->
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <view:PatternDotPanel CurrentIndex="{Binding CurrentIndex}" />
@@ -686,7 +677,6 @@
                                 <TextBlock Style="{StaticResource CardTitleStyle}"
                                            Text="{Binding GroupName}"
                                            ToolTip="{Binding GroupName}" />
-                                <!-- エフェクトは先頭のいくつかだけ並べ、残りは「⋮」にしてホバーですべて出す -->
                                 <StackPanel Margin="2,1,0,0"
                                             Background="Transparent"
                                             ToolTip="{Binding EffectToolTipText}"
@@ -745,7 +735,6 @@
                                        FolderStyle="{StaticResource FolderItemStyle}"
                                        PresetStyle="{StaticResource PresetItemStyle}" />
 
-        <!-- テンプレートタブのフォルダ。YMM4 のテンプレートの「フォルダ/名前」に合わせて並べる -->
         <Style x:Key="TemplateFolderItemStyle"
                TargetType="ListBoxItem"
                BasedOn="{StaticResource ThumbnailItemStyle}">
@@ -766,7 +755,6 @@
                                           FolderTemplate="{StaticResource FolderTemplate}"
                                           PresetTemplate="{StaticResource PresetThumbnailTemplate}" />
 
-        <!-- グループの見出し。クリックで開閉する -->
         <Style x:Key="GroupHeaderToggleStyle" TargetType="ToggleButton">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
@@ -1515,7 +1503,6 @@
                                 ToolTip="{x:Static ps:Texts.RestoreFromBackup}"
                                 Content="{DynamicResource {x:Static icons:IconKeys.BackupRestore}}" />
                         <Separator />
-                        <!-- 音声を含むテンプレートをクリックしたときの音量。音声エフェクトタブと同じ設定を使う -->
                         <ContentControl Width="16"
                                         Height="16"
                                         Margin="4,0,2,0"

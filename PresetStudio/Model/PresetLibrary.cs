@@ -64,11 +64,6 @@ namespace PresetStudio.Model
 
         public static IEnumerable<TextStylePreset> GetAllPresets() => Presets.SelectMany(preset => preset.Variants.Prepend(preset));
 
-        /// <summary>
-        /// 追加するテキストアイテムのエフェクトから、保存するものを選ぶための一覧。
-        /// アイテム編集のエフェクト一覧で選んでいるものに最初からチェックを入れる（読めなければすべて）。
-        /// 設定でオフにしているとき、アイテムが 1 つでないとき、エフェクトがないときは null
-        /// </summary>
         public static IReadOnlyList<(string Label, bool IsChecked)>? GetEffectChoices(IReadOnlyList<TextItem> items)
         {
             if (!PresetStudioSettings.Default.SelectEffectsOnSave || items is not [{ VideoEffects: { Count: > 0 } effects }])
@@ -78,7 +73,6 @@ namespace PresetStudio.Model
             return [.. effects.Select(effect => (effect.Label, selected.Count == 0 || selected.Contains(effect)))];
         }
 
-        /// <summary>選んだエフェクトだけを残した複製を返す。選ばせていなければそのまま</summary>
         public static IReadOnlyList<TextItem> KeepEffects(IReadOnlyList<TextItem> items, IReadOnlyList<(string Label, bool IsChecked)>? choices, IReadOnlyList<int> checkedIndices)
         {
             if (choices is null || items.Count != 1)

@@ -7,10 +7,6 @@ using YmmJson = YukkuriMovieMaker.Json.Json;
 
 namespace PresetStudio.Model
 {
-    /// <summary>
-    /// ほかのテキストプリセット系プラグインが書き出した JSON を、テキストプリセットとして取り込む。
-    /// 1 つのプリセットに複数のパターン（Patterns）があるものは、同じカテゴリにまとめて切り替えられるようにする。
-    /// </summary>
     internal static class PresetImporter
     {
         internal sealed class Result
@@ -73,7 +69,6 @@ namespace PresetStudio.Model
 
         private static TextStylePreset? CreatePreset(JObject entry, string folder, string fallbackName, Result result)
         {
-            // アイテムテンプレートは中身の形がテキストプリセットと違うので取り込まない
             if (GetBool(entry, "IsItemTemplate") == true)
                 return null;
 
@@ -110,7 +105,6 @@ namespace PresetStudio.Model
                 return head;
             }
 
-            // パターンが複数あるときは、プリセット名をカテゴリにしてまとめる
             head.Category = GetUniqueName(name, PresetLibrary.GetCategories());
             var names = new HashSet<string>();
             foreach (var (node, slot) in nodes)
@@ -132,7 +126,6 @@ namespace PresetStudio.Model
             return head;
         }
 
-        // (有効にするフラグ, TextItem のプロパティ, 取り込み元で使われている名前)
         private static readonly (string Flag, string Target, string[] Sources)[] Mappings =
         [
             ("FontName", "Font", ["FontName", "Font"]),
@@ -185,7 +178,6 @@ namespace PresetStudio.Model
 
                     if (current is JObject animation && value is JValue number && animation["Values"] is JArray { Count: > 0 } keys && keys[0] is JObject key)
                     {
-                        // 数値だけで書かれていたら、YMM4 のアニメーションの形に入れる
                         key["Value"] = number;
                     }
                     else if (current.Type == JTokenType.Array && value is not JArray)
@@ -210,7 +202,6 @@ namespace PresetStudio.Model
             var item = Load(target);
             if (item is null && target["VideoEffects"] is JArray { Count: > 0 })
             {
-                // エフェクトを読み込めない（対応するプラグインが入っていない）ときは、エフェクトを外して取り込む
                 target["VideoEffects"] = new JArray();
                 item = Load(target);
                 if (item is not null)
@@ -239,7 +230,6 @@ namespace PresetStudio.Model
             }
         }
 
-        /// <summary>入れ子のまとまり（Font や Position など）をたどって、名前と値を集める。アニメーションの値は丸ごと 1 つの値として扱う</summary>
         private static void Collect(JObject obj, Dictionary<string, JToken> values)
         {
             foreach (var property in obj.Properties())

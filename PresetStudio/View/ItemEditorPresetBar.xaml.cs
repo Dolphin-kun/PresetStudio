@@ -180,7 +180,6 @@ namespace PresetStudio.View
 
         private void PresetList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            // 適用はダブルクリック（PresetList_PreviewMouseLeftButtonDown）。ここではドラッグの準備を解くだけ
             pressedEntry = null;
         }
 

@@ -31,7 +31,6 @@
                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
                    Text="{x:Static ps:Texts.TemplateFieldsHelp}" />
 
-        <!-- 右の欄は「入力画面に出す名前」。値の初期値はテンプレートに入っているものがそのまま使われる -->
         <Grid Grid.Row="1" Margin="0,0,0,2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

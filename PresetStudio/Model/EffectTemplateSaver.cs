@@ -9,20 +9,14 @@ using YukkuriMovieMaker.Settings;
 
 namespace PresetStudio.Model
 {
-    /// <summary>
-    /// アイテムのエフェクトから、保存するものを選んでもらってエフェクトテンプレートにする（エフェクトタブとアイテム欄で共通）
-    /// </summary>
     internal static class EffectTemplateSaver
     {
-        /// <summary>映像エフェクトを保存する。保存したテンプレートの名前を返し、やめたら null</summary>
-        /// <param name="beforeReplace">同じ名前のテンプレートを上書きする前に呼ぶ（プレビューのアニメーションを止めるなど）</param>
         public static string? Save(IVideoItem item, Window? owner = null, Action? beforeReplace = null)
         {
             var effects = VoiceJimaku.GetEffects(item);
             return Save(effects, EffectEditorSelection.GetSelected(effects), PresetStudioSettings.Default.EffectTemplates, Texts.AddEffectTemplate, effect => effect.Label, owner, beforeReplace);
         }
 
-        /// <summary>音声エフェクトを保存する。保存したテンプレートの名前を返し、やめたら null</summary>
         public static string? Save(IAudioItem item, Window? owner = null, Action? beforeReplace = null)
         {
             var effects = item.AudioEffects;
@@ -42,7 +36,6 @@ namespace PresetStudio.Model
             if (effects.Count == 0)
                 return null;
 
-            // アイテム編集のエフェクト一覧で選んでいるものだけを最初にチェックする。読めなければすべて
             var choices = effects.Select(effect => (getLabel(effect), selected.Count == 0 || selected.Contains(effect))).ToList();
             var names = templates.Select(template => (template.Name ?? string.Empty, string.Empty));
             if (NameInputViewModel.Show(title, Texts.TemplateName, names, owner: owner, choices: choices, choicesHeader: Texts.EffectsToSave) is not { Name: var name, CheckedIndices: var indices })

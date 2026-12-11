@@ -73,7 +73,6 @@ namespace PresetStudio.View
         private readonly ItemEditorView view;
         private readonly ItemEditorPresetBar bar = new();
 
-        // 「テキスト」の行の上に「プリセット」のラベル付きでバーを置く
         private readonly LabeledBarHost textBarHost;
         private FrameworkElement? cachedContent;
         private readonly ObservableCollection<object> entries = [];
@@ -174,7 +173,6 @@ namespace PresetStudio.View
 
         private bool isRebuildScheduled;
 
-        // 並べ替えで何回も変わっても、一覧は 1 回だけ作り直す
         private void Source_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (isRebuildScheduled)
@@ -314,9 +312,6 @@ namespace PresetStudio.View
 
         private RichTextEditor? cachedTextEditor;
 
-        /// <summary>
-        /// テキストの入力欄を探す。バーはこの入力欄の行（「テキスト」のラベルと入力欄）の上に置く
-        /// </summary>
         private FrameworkElement? FindTextEditor()
         {
             if (FindTextGroupContent() is not { } content)
@@ -559,7 +554,6 @@ namespace PresetStudio.View
             if (preset.Variants.Count == 0)
                 return;
 
-            // プレビューを切り替えるだけ。適用はクリックで行う
             preset.MoveVariant(delta);
             wantedThumbnails = new HashSet<TextStylePreset>(wantedThumbnails.Append(preset.Current), ReferenceEqualityComparer.Instance);
             RenderThumbnail(preset.Current);

@@ -10,7 +10,6 @@ namespace PresetStudio.Model
     {
         public const string Format = "PresetStudio.PresetDragData";
 
-        /// <summary>一覧の中での並び替えに使う、ドラッグ中の項目そのもの</summary>
         public const string EntryFormat = "PresetStudio.Entry";
 
         public required Func<IItem?, bool> CanDrop { get; init; }

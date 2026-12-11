@@ -4,10 +4,6 @@ using System.Windows.Media;
 
 namespace PresetStudio.View
 {
-    /// <summary>
-    /// 並び替えのドラッグ中に、挿入する位置を項目の左端か右端の線で示す。
-    /// フォルダへ入れるときは、項目全体を枠で囲んで示す。
-    /// </summary>
     internal sealed class InsertionAdorner : Adorner
     {
         private const double Thickness = 3;

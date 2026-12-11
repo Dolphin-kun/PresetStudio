@@ -147,7 +147,6 @@ namespace PresetStudio.ViewModel
             transitions ??= CreateTransitions();
             var entries = transitions.Concat<ITransitionEntry>(owned).Concat(user).Concat(bundled).ToList();
 
-            // タブを開くたびに呼ばれる。中身が変わっていなければ一覧を作り直さない（作り直すと表示が重い）
             if (Rules.SequenceEqual(entries, ReferenceEqualityComparer.Instance))
                 return;
 

@@ -66,7 +66,6 @@ namespace PresetStudio.ViewModel
 
         public bool CanSubmit => (AllowEmpty || !string.IsNullOrWhiteSpace(Name)) && (!HasChoices || Choices.Any(choice => choice.IsChecked));
 
-        /// <summary>名前と一緒に選ぶ項目（保存するエフェクトなど）。なければ出さない</summary>
         public IReadOnlyList<NameInputChoice> Choices { get; private init; } = [];
 
         public bool HasChoices => Choices.Count > 0;
@@ -146,7 +145,6 @@ namespace PresetStudio.ViewModel
 
     internal sealed record NameInputResult(string Name, string Category, string? PreviewText)
     {
-        /// <summary>チェックを入れた項目の番号。項目がないときは空</summary>
         public IReadOnlyList<int> CheckedIndices { get; init; } = [];
     }
 }

@@ -6,17 +6,12 @@ using System.Windows.Media;
 
 namespace PresetStudio.View
 {
-    /// <summary>
-    /// パターンの〇を折り返して並べるパネル。入りきらないときはページに分け、最後の枠に隠れている数（+N）を出す。
-    /// 表示中のパターン（CurrentIndex）があるページを出すので、Ctrl + ホイールで切り替えると次のページへ進む
-    /// </summary>
     internal sealed class PatternDotPanel : Panel
     {
         public static readonly DependencyProperty CurrentIndexProperty = DependencyProperty.Register(
             nameof(CurrentIndex), typeof(int), typeof(PatternDotPanel),
             new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange));
 
-        /// <summary>表示中のパターンの位置（〇の並びの中の順番）</summary>
         public int CurrentIndex
         {
             get => (int)GetValue(CurrentIndexProperty);
@@ -31,7 +26,6 @@ namespace PresetStudio.View
 
         public PatternDotPanel()
         {
-            // 隠した〇はパネルの外に置くので、はみ出た分は切る
             ClipToBounds = true;
         }
 
@@ -66,7 +60,6 @@ namespace PresetStudio.View
             }
             else
             {
-                // 最後の 1 枠を「+N」に使い、残りの枠ごとにページを分ける。1 枠しかなければ表示中の〇だけ出す
                 var pageSize = capacity >= 2 ? capacity - 1 : 1;
                 var current = Math.Clamp(CurrentIndex, 0, count - 1);
                 firstShown = current / pageSize * pageSize;

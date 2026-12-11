@@ -23,7 +23,6 @@ namespace PresetStudio.Model
                 ? Texts.NoEffects
                 : string.Join(Environment.NewLine, Template.Effects.Select(effect => effect.Label));
 
-        /// <summary>テンプレートの名前が変わったときに呼ぶ</summary>
         public void RefreshName()
         {
             OnPropertyChanged(nameof(Name));

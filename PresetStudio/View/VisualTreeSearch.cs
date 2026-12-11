@@ -8,7 +8,6 @@ namespace PresetStudio.View
 {
     internal static class VisualTreeSearch
     {
-        /// <summary>見た目の木をたどって T を探す。見つけた要素の中までは探さない</summary>
         public static IEnumerable<T> FindDescendants<T>(DependencyObject parent) where T : DependencyObject
         {
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
@@ -26,10 +25,6 @@ namespace PresetStudio.View
         }
     }
 
-    /// <summary>
-    /// アイテム編集パネル（PropertiesEditor）で、グループ（「テキスト」「映像エフェクト」など）の表示を探す。
-    /// パネルやグループの一覧が作り直されたときは探し直す
-    /// </summary>
     internal sealed class PropertyGroupFinder(ItemEditorView view)
     {
         private PropertiesEditor? editor;

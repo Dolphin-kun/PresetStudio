@@ -4,10 +4,6 @@ using System.Windows.Media;
 
 namespace PresetStudio.View
 {
-    /// <summary>
-    /// アイテム編集の一覧の上（または下）にプリセットのバーを重ねる。
-    /// バーの分は、重ねる先の要素の余白を広げて空けておく
-    /// </summary>
     internal sealed class PresetBarAdorner : Adorner
     {
         private readonly FrameworkElement child;
@@ -22,7 +18,6 @@ namespace PresetStudio.View
 
         private double leftExtent;
 
-        /// <summary>左へはみ出させる幅。テキストのバーは入力欄の左のラベルの列まで広げ、そこに「プリセット」のラベルを置く</summary>
         public double LeftExtent
         {
             get => leftExtent;

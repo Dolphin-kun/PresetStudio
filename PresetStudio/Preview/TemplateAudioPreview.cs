@@ -8,20 +8,15 @@ using YukkuriMovieMaker.Project.Items;
 
 namespace PresetStudio.Preview
 {
-    /// <summary>
-    /// 音声を含むテンプレートのプレビュー中に、その音を鳴らす
-    /// </summary>
     internal static class TemplateAudioPreview
     {
         private const double MaxSeconds = 30;
 
-        // YMM4 がタイムラインの音を混ぜるのに使う型。公開されていないので名前で探す
         private static readonly Type? timelineSourceType =
             typeof(TimelineSourceAndDevices).Assembly.GetType("YukkuriMovieMaker.Player.Audio.TimelineSource");
 
         private static int generation;
 
-        // 音を作っている途中のテンプレート。作り終わるまで PlayingKey には入らないので、もう一度のクリックで止められるように覚えておく
         private static TemplatePreset? pending;
 
         public static bool HasAudio(TemplatePreset template) =>

@@ -48,12 +48,9 @@ namespace PresetStudio.Settings
         public bool ReplaceEffects { get => replaceEffects; set => Set(ref replaceEffects, value); }
 
         private bool selectEffectsOnSave = true;
-        /// <summary>テキストプリセットを追加するとき、保存するエフェクトを選ぶ。オフならすべて保存する</summary>
         public bool SelectEffectsOnSave { get => selectEffectsOnSave; set => Set(ref selectEffectsOnSave, value); }
 
-        // YMM4 のプレビューに合わせて既定は黒
         private Color? previewBackgroundColor = Colors.Black;
-        /// <summary>プレビューの背景色。null なら背景なし</summary>
         public Color? PreviewBackgroundColor
         {
             get => previewBackgroundColor;
@@ -75,7 +72,6 @@ namespace PresetStudio.Settings
         public bool ShowInItemEditor { get => showInItemEditor; set => Set(ref showInItemEditor, value); }
 
         private bool showEffectsInItemEditor = true;
-        /// <summary>アイテム編集の映像エフェクト一覧の上に、エフェクトのプリセットを出す</summary>
         public bool ShowEffectsInItemEditor { get => showEffectsInItemEditor; set => Set(ref showEffectsInItemEditor, value); }
 
         private bool itemEditorShowFolders;
@@ -104,7 +100,6 @@ namespace PresetStudio.Settings
         private double thumbnailScale = 1;
         public double ThumbnailScale { get => thumbnailScale; set => Set(ref thumbnailScale, value); }
 
-        /// <summary>タブごとのプレビューの拡大率（タブ名 → 拡大率）</summary>
         public Dictionary<string, double> ThumbnailScales { get; } = [];
 
         public ObservableCollection<EffectTemplate<IVideoEffect>> EffectTemplates { get; } = [];
@@ -122,7 +117,6 @@ namespace PresetStudio.Settings
         private string tachieCharacterName = string.Empty;
         public string TachieCharacterName { get => tachieCharacterName; set => Set(ref tachieCharacterName, value ?? string.Empty); }
 
-        /// <summary>立ち絵タブで、区切り線より上（表情の一覧）が占める割合</summary>
         private double tachieSplitRatio = 1.0 / 3;
         public double TachieSplitRatio { get => tachieSplitRatio; set => Set(ref tachieSplitRatio, double.IsFinite(value) ? Math.Clamp(value, 0.05, 0.95) : 1.0 / 3); }
 
@@ -134,10 +128,8 @@ namespace PresetStudio.Settings
 
         public ObservableCollection<string> HiddenEntries { get; } = [];
 
-        /// <summary>見出しをクリックして閉じた一覧のグループ（「一覧の種類/グループ名」）</summary>
         public ObservableCollection<string> CollapsedGroups { get; } = [];
 
-        /// <summary>プリセットスタジオから削除したテンプレートの名前。消えたテンプレートの警告から除く</summary>
         public ObservableCollection<string> DeletedTemplateNames { get; } = [];
 
         public ObservableCollection<PreviewImageRecord> EffectPreviewImages { get; } = [];
@@ -154,7 +146,6 @@ namespace PresetStudio.Settings
             if (OrderVersion >= 1)
                 return;
 
-            // 以前は名前順で表示していたため、並び替えに対応する前の見た目を保つよう一度だけ名前順に並べる
             var comparer = new NaturalComparer();
             ListOrder.SortBy(EffectTemplates, template => template.Name ?? string.Empty, comparer);
             ListOrder.SortBy(AudioEffectTemplates, template => template.Name ?? string.Empty, comparer);

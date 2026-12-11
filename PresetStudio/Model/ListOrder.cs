@@ -4,9 +4,6 @@ namespace PresetStudio.Model
 {
     internal static class ListOrder
     {
-        /// <summary>
-        /// source を target の前（after が true なら後ろ）へ移動する。
-        /// </summary>
         public static bool Move<T>(ObservableCollection<T> list, T source, T target, bool after)
         {
             var from = list.IndexOf(source);

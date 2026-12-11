@@ -339,7 +339,6 @@ namespace PresetStudio.ViewModel
 
         private static void DeleteTemplates(IReadOnlyList<AudioEffectPreset> effects)
         {
-            // 標準のエフェクトは消せない。消せるのはエフェクトテンプレートと YMM4 本体のテンプレートだけ
             var targets = effects.Where(effect => effect.Source != EffectSource.Default).ToList();
             if (targets.Count == 0)
                 return;

@@ -22,7 +22,6 @@ namespace PresetStudio.Model
 
         public bool HasEffectList => Source != EffectSource.Default;
 
-        /// <summary>テンプレートの名前が変わったときに呼ぶ</summary>
         public void RefreshName()
         {
             OnPropertyChanged(nameof(Name));

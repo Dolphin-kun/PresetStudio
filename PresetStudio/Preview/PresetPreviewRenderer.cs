@@ -151,11 +151,14 @@ namespace PresetStudio.Preview
             return item;
         }
 
-        public static IReadOnlyList<IItem> CreatePreviewItems(IEnumerable<IItem> items, string text)
+        public static IReadOnlyList<IItem> CreatePreviewItems(IEnumerable<IItem> items, string? text)
         {
             var clones = items.Select(item => item.GetClone()).ToList();
-            foreach (var textItem in clones.OfType<TextItem>())
-                textItem.Text = text;
+            if (text is not null)
+            {
+                foreach (var textItem in clones.OfType<TextItem>())
+                    textItem.Text = text;
+            }
 
             var minFrame = clones.Select(item => item.Frame).DefaultIfEmpty(0).Min();
             var minLayer = clones.Select(item => item.Layer).DefaultIfEmpty(0).Min();
@@ -419,10 +422,6 @@ namespace PresetStudio.Preview
             return CreateBitmapSource(context, target);
         }
 
-        /// <summary>
-        /// 描いた絵を画像形式に変換せず、画素をそのまま WPF の画像にする。
-        /// PNG などへの変換と読み込みが要らないので軽く、透明度もそのまま残るので後ろの背景色が見える
-        /// </summary>
         private static BitmapSource CreateBitmapSource(ID2D1DeviceContext context, ID2D1Bitmap1 bitmap)
         {
             var size = bitmap.PixelSize;

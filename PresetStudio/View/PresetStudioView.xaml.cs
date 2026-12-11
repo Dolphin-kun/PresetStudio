@@ -77,7 +77,6 @@ namespace PresetStudio.View
             PresetStudioSettings.Default.Save();
         }
 
-        // クリック（ボタンを離したとき）で開くと、離した操作が下の一覧まで届いてすぐ閉じてしまうので、押したときに開いて止める
         private void SettingsButton_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (sender is not Button { ContextMenu: { } menu } button)
@@ -130,7 +129,6 @@ namespace PresetStudio.View
                 e.Handled = true;
                 if (files.Count > 0 && DataContext is PresetStudioViewModel importer)
                 {
-                    // ドロップ元のアプリを待たせないよう、ドロップが終わってから取り込む
                     Dispatcher.BeginInvoke(() => importer.ImportPresetFiles(files), DispatcherPriority.Background);
                 }
                 return;
@@ -155,20 +153,17 @@ namespace PresetStudio.View
             viewModel.Reorder(source, target.Entry, target.IsAfter);
         }
 
-        /// <summary>テキストタブに落とされたファイルのうち、取り込める JSON。ファイルのドラッグでなければ null</summary>
         private static List<string>? GetImportFiles(DragEventArgs e)
         {
             if (!e.Data.GetDataPresent(DataFormats.FileDrop))
                 return null;
 
-            // タブの中身は TabItem の子ではなく TabControl の下に表示されるので、選ばれているタブで判断する
             if (FindAncestor<TabControl>(e.OriginalSource as DependencyObject) is not { SelectedItem: TabItem { Tag: "Text" } })
                 return [];
 
             return e.Data.GetData(DataFormats.FileDrop) is string[] paths ? [.. paths.Where(PresetImporter.CanImport)] : [];
         }
 
-        /// <summary>プリセットをフォルダの上か「上のフォルダへ」ボタンに落としたときの、移す先のフォルダ</summary>
         private (UIElement Element, string Folder)? FindFolderTarget(DragEventArgs e)
         {
             if (PresetDragData.GetEntry(e.Data) is not TextStylePreset source || DataContext is not PresetStudioViewModel viewModel)
@@ -196,7 +191,6 @@ namespace PresetStudio.View
             if (element is not ListBoxItem { DataContext: { } entry } container || !viewModel.CanReorder(source, entry))
                 return null;
 
-            // 一覧は横に並べて折り返すので、項目の左右どちら側に落としたかで前後を決める
             var isAfter = e.GetPosition(container).X > container.ActualWidth / 2;
             return (container, entry, isAfter);
         }
@@ -294,8 +288,6 @@ namespace PresetStudio.View
         private static string GetTabKey(TabItem tab) => tab.Tag as string ?? string.Empty;
 
         private readonly DragStarter dragStarter;
-        // Ctrl / Shift で選んだ項目のどれかを押すと、一覧は押した瞬間に選択を 1 つにしてしまう。
-        // そのままドラッグしたときは押す前の選択に戻して、選んだものをまとめて動かせるようにする
         private (ListBox List, List<object> Items)? pressedSelection;
 
         private void RememberPressedSelection(MouseButtonEventArgs e)
@@ -331,7 +323,6 @@ namespace PresetStudio.View
         {
             RememberPressedSelection(e);
 
-            // Alt を押しながらなら、フォントとサイズ以外を適用する（ApplyPreset 側で見る）
             if (e.ClickCount == 2
                 && (Keyboard.Modifiers & ~ModifierKeys.Alt) == ModifierKeys.None
                 && DragStarter.FindEntry(e.OriginalSource as DependencyObject) is TextStylePreset preset
@@ -362,7 +353,6 @@ namespace PresetStudio.View
             if (sender is not Expander expander)
                 return;
 
-            // 仮想化でコンテナが別のグループに使い回されたときも状態を合わせる
             if (expander.Tag is null)
             {
                 expander.Tag = true;
@@ -451,7 +441,6 @@ namespace PresetStudio.View
 
         private readonly HashSet<ListBox> pendingVisibleReports = [];
 
-        // サイズ変更やスクロールで何回も呼ばれても、見えているカードを探すのは落ち着いてから 1 回だけ
         private void ThumbnailList_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {
             if (sender is not ListBox list || !pendingVisibleReports.Add(list))
@@ -676,7 +665,6 @@ namespace PresetStudio.View
             if (e.NewValue is not true || DataContext is not PresetStudioViewModel viewModel)
                 return;
 
-            // 表示が切り替わる途中で一覧を入れ替えると ComboBox の選択が外れることがあるため、レイアウトが終わってから更新する
             Dispatcher.BeginInvoke(() =>
             {
                 viewModel.Tachie.RefreshCharacters();

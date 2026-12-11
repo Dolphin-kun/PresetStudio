@@ -71,7 +71,6 @@ namespace PresetStudio.ViewModel
         private string currentFolder = string.Empty;
         public string CurrentFolder { get => currentFolder; private set => Set(ref currentFolder, value, nameof(CurrentFolder), nameof(UpFolderToolTip), nameof(ParentFolder)); }
 
-        // プレビューの大きさ。Ctrl + ホイールで変えた拡大率はタブごとに覚える
         public ThumbnailLayout TextLayout { get; } = new("Text", followsPreviewOnly: true);
 
         public ThumbnailLayout VideoEffectLayout { get; } = new("VideoEffects");
@@ -98,7 +97,6 @@ namespace PresetStudio.ViewModel
             }
         }
 
-        /// <summary>一つ上のフォルダ。いちばん上にいるときは null</summary>
         public string? ParentFolder => currentFolder.Length == 0 ? null : PresetLibrary.GetParentFolder(currentFolder);
 
         public string UpFolderToolTip => string.Format(Texts.UpFolder, currentFolder.Length == 0 ? Texts.TopFolder : currentFolder.Replace("/", " / "));
@@ -136,7 +134,6 @@ namespace PresetStudio.ViewModel
             }
         }
 
-        /// <summary>テンプレートタブに並べるもの。今開いているフォルダの子フォルダとテンプレート。検索中はすべてのテンプレート</summary>
         public ObservableCollection<object> TemplateEntries { get; } = [];
 
         private string currentTemplateFolder = string.Empty;
@@ -154,7 +151,6 @@ namespace PresetStudio.ViewModel
             set => SelectedTemplate = value as TemplatePreset;
         }
 
-        /// <summary>プレビューのダブルクリックで適用する（クリックは選択だけ）</summary>
         public void ApplyByDoubleClick(TextStylePreset preset) => ApplyPreset(preset);
 
         public static PresetDragData? CreateDragData(object entry) => entry switch
@@ -252,7 +248,6 @@ namespace PresetStudio.ViewModel
 
         public bool HasSelectedTextItem => SelectedTextItem is not null;
 
-
         public IVideoItem? SelectedVideoItem => selectedItems.OfType<IVideoItem>().FirstOrDefault();
 
         public ActionCommand AddPresetCommand { get; }
@@ -262,7 +257,6 @@ namespace PresetStudio.ViewModel
         public ActionCommand DeletePresetGroupCommand { get; }
 
         public ActionCommand ChangePreviewBackgroundCommand { get; }
-
 
         public ActionCommand EditPresetCommand { get; }
 
@@ -302,7 +296,6 @@ namespace PresetStudio.ViewModel
 
         public ActionCommand EditTemplateFieldsCommand { get; }
 
-
         public ActionCommand MergePresetsCommand { get; }
 
         public ActionCommand ChangePreviewTextCommand { get; }
@@ -334,7 +327,6 @@ namespace PresetStudio.ViewModel
 
         public bool HasTemplateWarning => TemplateWarning is not null;
 
-        // wantedThumbnails は丸ごと差し替えるので、そのときどきの中身で答える
         private bool IsThumbnailWanted(IPreviewItem item) => wantedThumbnails.Contains(item);
 
         public PresetStudioViewModel()
@@ -362,7 +354,6 @@ namespace PresetStudio.ViewModel
             ChangePreviewBackgroundCommand = new ActionCommand(
                 _ => true,
                 _ => ChangePreviewBackground());
-
 
             EditPresetCommand = new ActionCommand(
                 parameter => GetTargetPreset(parameter) is not null,
@@ -634,8 +625,7 @@ namespace PresetStudio.ViewModel
                 return;
 
             StopPreviewAnimation();
-            IEnumerable<IPreviewItem> items = [.. Presets.SelectMany(preset => preset.Variants.Prepend(preset)).Where(preset => preset.PreviewText is null), .. Templates];
-            foreach (var item in items)
+            foreach (var item in Presets.SelectMany(preset => preset.Variants.Prepend(preset)).Where(preset => preset.PreviewText is null))
             {
                 pendingThumbnails.Remove(item);
                 item.PreviewImage = null;
@@ -691,7 +681,6 @@ namespace PresetStudio.ViewModel
 
             var isAnimating = previewAnimation is not null;
             StopPreviewAnimation();
-            // 切り替えるだけで適用はしない（元に戻す履歴が積み重なるため）。適用はクリックで行う
             preset.ShowVariant(variant);
             RenderThumbnail(preset.Current);
 
@@ -1176,7 +1165,6 @@ namespace PresetStudio.ViewModel
             }
             else
             {
-                // 消えたフォルダを開いたままなら、残っているところまで戻る
                 var folders = Templates.Select(template => template.Folder).Where(folder => folder.Length > 0).ToList();
                 while (currentTemplateFolder.Length > 0 && !folders.Any(folder => folder == currentTemplateFolder || folder.StartsWith(currentTemplateFolder + "/", StringComparison.Ordinal)))
                     CurrentTemplateFolder = PresetLibrary.GetParentFolder(currentTemplateFolder);
@@ -1459,7 +1447,6 @@ namespace PresetStudio.ViewModel
 
         private void DeleteEffectTemplates(IReadOnlyList<EffectPreset> effects)
         {
-            // 標準のエフェクトは消せない。消せるのはエフェクトテンプレートと YMM4 本体のテンプレートだけ
             var targets = effects.Where(effect => effect.Source != EffectSource.Default).ToList();
             if (targets.Count == 0)
                 return;
@@ -1534,7 +1521,6 @@ namespace PresetStudio.ViewModel
             CommandManager.InvalidateRequerySuggested();
         }
 
-        /// <summary>ドラッグしたプリセットを、フォルダへ入れられるか。選んでいるプリセットごと動かす</summary>
         public bool CanMoveToFolder(object source, string folder) =>
             GetDraggedPresets(source).Any(preset => preset.Folder != folder);
 
@@ -1563,7 +1549,6 @@ namespace PresetStudio.ViewModel
         public bool CanReorder(object source, object target) => (source, target) switch
         {
             _ when ReferenceEquals(source, target) => false,
-            // お気に入りは常に先頭にまとめて表示するので、お気に入りとそれ以外の間では動かせない
             (TextStylePreset from, TextStylePreset to) => from.IsFavorite == to.IsFavorite,
             (EffectPreset { IsUserTemplate: true }, EffectPreset { IsUserTemplate: true }) => true,
             _ => AudioEffectTabViewModel.CanReorder(source, target)
@@ -1600,13 +1585,8 @@ namespace PresetStudio.ViewModel
 
         private bool suppressEntryRebuild;
 
-        /// <summary>
-        /// 選んでいるプリセットをまとめて target の前（after なら後ろ）へ動かす。
-        /// 一覧は作り直さず、同じ移動を一覧にも行うので軽い
-        /// </summary>
         private void ReorderPresets(TextStylePreset source, TextStylePreset target, bool after)
         {
-            // お気に入りは別の並びなので、動かせるのは target と同じ区分のものだけ
             var moving = GetDraggedPresets(source)
                 .Where(preset => !ReferenceEquals(preset, target) && preset.IsFavorite == target.IsFavorite)
                 .OrderBy(Presets.IndexOf)
@@ -1614,7 +1594,6 @@ namespace PresetStudio.ViewModel
             if (moving.Count == 0)
                 return;
 
-            // 順番を保つため、前へなら先頭から、後ろへなら末尾から 1 つずつ target の隣へ置く
             if (after)
                 moving.Reverse();
 
@@ -1877,15 +1856,15 @@ namespace PresetStudio.ViewModel
             return () => CreatePreviewItems(item, videoInfo, text, character, effectImagePath);
         }
 
-        private static string GetPreviewText(IPreviewItem item) =>
-            item is TextStylePreset preset ? PresetLibrary.GetPreviewText(preset) : PresetStudioSettings.Default.PreviewText;
+        private static string? GetPreviewText(IPreviewItem item) =>
+            item is TextStylePreset preset ? PresetLibrary.GetPreviewText(preset) : null;
 
-        private static IReadOnlyList<IItem>? CreatePreviewItems(IPreviewItem item, PreviewVideoInfo videoInfo, string text, Character? character, string? effectImagePath) => item switch
+        private static IReadOnlyList<IItem>? CreatePreviewItems(IPreviewItem item, PreviewVideoInfo videoInfo, string? text, Character? character, string? effectImagePath) => item switch
         {
             FacePreset face when character is not null => PresetPreviewRenderer.CreateTachiePreviewItems(character, null, face, videoInfo.FPS),
             TachieItemPreset tachie when character is not null => PresetPreviewRenderer.CreateTachiePreviewItems(character, tachie.Item, null, videoInfo.FPS),
-            TextStylePreset preset => PresetPreviewRenderer.CreatePreviewItems([preset.Item], text),
-            TemplatePreset template => PresetPreviewRenderer.CreatePreviewItems(template.Template.Items, text),
+            TextStylePreset preset => PresetPreviewRenderer.CreatePreviewItems([preset.Item], text ?? string.Empty),
+            TemplatePreset template => PresetPreviewRenderer.CreatePreviewItems(template.Template.Items, null),
             EffectPreset effect => PresetPreviewRenderer.CreateEffectPreviewItems(effect.Template.CreateEffects(), videoInfo.FPS, effectImagePath),
             TransitionPreset transition => PresetPreviewRenderer.CreateTransitionPreviewItems(transition.Plugin, videoInfo),
             _ => null,
@@ -1909,7 +1888,6 @@ namespace PresetStudio.ViewModel
             }
         }
 
-        /// <summary>音声を含むテンプレートの音を鳴らす。鳴らしている（準備中を含む）テンプレートなら止める</summary>
         public void ToggleTemplateAudio(TemplatePreset template)
         {
             if (TemplateAudioPreview.IsActive(template))

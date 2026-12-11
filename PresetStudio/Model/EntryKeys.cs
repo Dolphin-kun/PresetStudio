@@ -2,9 +2,6 @@ using PresetStudio.Settings;
 
 namespace PresetStudio.Model
 {
-    /// <summary>
-    /// 一覧の項目を、非表示設定やプレビュー画像と結び付けるためのキー。
-    /// </summary>
     internal static class EntryKeys
     {
         public static string Get(EffectPreset effect) =>
@@ -25,7 +22,6 @@ namespace PresetStudio.Model
         {
             EffectSource.User => "user:" + name,
             EffectSource.Template => "template:" + name,
-            // 既定のエフェクトの名前は表示言語で変わるため、型で識別する
             _ => "default:" + (firstEffect?.GetType().FullName ?? name),
         };
     }

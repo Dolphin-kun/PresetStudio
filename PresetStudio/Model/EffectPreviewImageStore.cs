@@ -12,9 +12,6 @@ namespace PresetStudio.Model
         public string FileName { get; set; } = string.Empty;
     }
 
-    /// <summary>
-    /// エフェクトごとのプレビュー画像。選んだ画像は複製して保存するので、元のファイルを消しても残る。
-    /// </summary>
     internal static class EffectPreviewImageStore
     {
         private static string Directory => Path.Combine(AppDirectories.TemporaryDirectory, "PresetStudio", "PreviewImages");

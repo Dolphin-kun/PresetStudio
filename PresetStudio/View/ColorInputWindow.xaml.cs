@@ -4,9 +4,6 @@ using System.Windows.Media;
 
 namespace PresetStudio.View
 {
-    /// <summary>
-    /// 色を選ぶ。リセットのボタン（既定は「文字色を使う」）を選ぶと null を返す。
-    /// </summary>
     internal partial class ColorInputWindow : Window
     {
         private bool usesTextColor;
@@ -24,7 +21,6 @@ namespace PresetStudio.View
             Loaded += (_, _) => OkButton.Focus();
         }
 
-        /// <returns>キャンセルなら Cancelled が true。Color が null なら文字色に戻す</returns>
         public static (bool Cancelled, Color? Color) Show(Color initial, Window? owner = null, string? title = null, string? resetText = null, string? label = null)
         {
             var window = new ColorInputWindow(initial, title, resetText, label)

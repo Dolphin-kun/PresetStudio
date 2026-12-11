@@ -6,15 +6,10 @@ using static PresetStudio.View.VisualTreeSearch;
 
 namespace PresetStudio.View
 {
-    /// <summary>
-    /// アイテム編集の「テキスト」の行（ラベルと入力欄）の上に、「プリセット」のラベル付きでバーの段を足す。
-    /// 行の中は動かさず、行の上を空けてそこにバーを置く。「プリセット」は「テキスト」のラベルと同じ列にそろえる
-    /// </summary>
     internal sealed class LabeledBarHost
     {
         private readonly Grid host = new();
 
-        // ラベルは固定の高さの枠の中で縦中央に置く。位置を計算すると自分の高さに引きずられて揺れる
         private readonly Grid labelHost;
         private readonly TextBlock label = new()
         {
@@ -29,10 +24,8 @@ namespace PresetStudio.View
         private PresetBarAdorner? adorner;
         private Thickness rowMargin;
 
-        /// <summary>入力欄</summary>
         public FrameworkElement? Target { get; private set; }
 
-        /// <param name="labelHeight">ラベルを中央に置く枠の高さ（バーの先頭の段の高さ）</param>
         public LabeledBarHost(FrameworkElement bar, double labelHeight, double labelTop)
         {
             labelHost = new Grid { Height = labelHeight, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, labelTop, 0, 0) };
@@ -44,8 +37,6 @@ namespace PresetStudio.View
             host.Children.Add(bar);
         }
 
-        /// <param name="target">入力欄</param>
-        /// <param name="content">「テキスト」のグループの中身。ラベルを探す範囲</param>
         public void Attach(FrameworkElement target, FrameworkElement content)
         {
             sourceLabel = FindLabel(content, target);
@@ -86,7 +77,6 @@ namespace PresetStudio.View
             adorner = null;
         }
 
-        /// <summary>バーの分だけ行の上を空け、左の列の幅と「プリセット」の位置を合わせる</summary>
         public void Update()
         {
             if (Target is not { } target || row is null)
@@ -98,14 +88,12 @@ namespace PresetStudio.View
 
             try
             {
-                // 行の中での位置なので、行の Margin を変えても変わらない
                 var columnWidth = Math.Max(0, target.TranslatePoint(default, row).X);
                 if (Math.Abs(host.ColumnDefinitions[0].Width.Value - columnWidth) >= 0.5)
                     host.ColumnDefinitions[0].Width = new GridLength(columnWidth);
 
                 if (sourceLabel is { IsVisible: true } source && row.IsAncestorOf(source))
                 {
-                    // 「テキスト」と中央をそろえる
                     var bounds = source.TransformToAncestor(row).TransformBounds(new Rect(source.RenderSize));
                     label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                     var left = Math.Max(0, bounds.Left + bounds.Width / 2 - label.DesiredSize.Width / 2);
@@ -118,7 +106,6 @@ namespace PresetStudio.View
             }
         }
 
-        /// <summary>ラベルと入力欄をどちらも含む、いちばん内側の要素（＝行）</summary>
         private static FrameworkElement? FindRow(TextBlock source, FrameworkElement target)
         {
             var current = VisualTreeHelper.GetParent(source);
@@ -128,7 +115,6 @@ namespace PresetStudio.View
             return current as FrameworkElement;
         }
 
-        /// <summary>入力欄の左にあり、高さが入力欄の範囲に入る文字（＝ラベル）を探す。上端に近いものを選ぶ</summary>
         private static TextBlock? FindLabel(FrameworkElement content, FrameworkElement target)
         {
             try

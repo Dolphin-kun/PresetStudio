@@ -8,10 +8,8 @@ namespace PresetStudio.Model
     {
         public ItemTemplate Template { get; } = template;
 
-        /// <summary>一覧に出す名前。YMM4 のテンプレートは「フォルダ/名前」で分けられるので、最後の部分だけにする</summary>
         public string Name => string.IsNullOrWhiteSpace(Template.Name) ? Texts.Unnamed : GetFolderAndName(Template.Name).Name;
 
-        /// <summary>入っているフォルダ（「親/子」）。いちばん上なら空</summary>
         public string Folder => GetFolderAndName(Template.Name ?? string.Empty).Folder;
 
         public static (string Folder, string Name) GetFolderAndName(string fullName)

@@ -6,14 +6,10 @@ using YukkuriMovieMaker.Settings;
 
 namespace PresetStudio.Model
 {
-    /// <summary>
-    /// YMM4 本体のコマンド（メニューやショートカットと同じもの）を呼び出す
-    /// </summary>
     internal static class Ymm4Commands
     {
         private static WeakReference<IInputElement>? cachedTarget;
 
-        /// <summary>タイムラインで選んでいるアイテムを、YMM4 の「テンプレートに登録」で登録する</summary>
         public static bool CanSaveTemplate() =>
             GetCommand(CommandType.SaveTemplate) is { } command && FindTarget(command) is { } target && CanExecute(command, target);
 
@@ -47,7 +43,6 @@ namespace PresetStudio.Model
             }
         }
 
-        // コマンドを受け付ける場所はメイン ウィンドウか、その中のどこか。受け付ける要素を一度だけ探して覚えておく
         private static IInputElement? FindTarget(RoutedCommand command)
         {
             if (cachedTarget?.TryGetTarget(out var cached) == true && cached is DependencyObject element && PresentationSource.FromDependencyObject(element) is not null)

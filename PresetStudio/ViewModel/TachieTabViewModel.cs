@@ -34,8 +34,6 @@ namespace PresetStudio.ViewModel
             get => selectedCharacter;
             set
             {
-                // 一覧の入れ替え中や、タブの切り替え・最小化で ComboBox が一時的に null を書き戻すことがある。
-                // ユーザーが null を選ぶ手段はないので、選べるキャラクターがある間は無視して表示を元に戻す。
                 if (value is null && (isSyncingCharacters || selectedCharacter is not null && Characters.Contains(selectedCharacter)))
                 {
                     Dispatcher.CurrentDispatcher.BeginInvoke(() => OnPropertyChanged(nameof(SelectedCharacter)), DispatcherPriority.DataBind);
@@ -45,7 +43,6 @@ namespace PresetStudio.ViewModel
                 if (!Set(ref selectedCharacter, value, nameof(SelectedCharacter), nameof(HasNoTachie)))
                     return;
 
-                // ツールを閉じると VM が作り直されるので、選んだキャラクターは設定に保存して引き継ぐ
                 if (value is not null && Settings.TachieCharacterName != value.Name)
                 {
                     Settings.TachieCharacterName = value.Name;
@@ -136,7 +133,6 @@ namespace PresetStudio.ViewModel
             CollectionViewSource.GetDefaultView(Entries).GroupDescriptions.Add(new PropertyGroupDescription(nameof(FacePreset.GroupLabel)));
             CollectionViewSource.GetDefaultView(EditingParts).GroupDescriptions.Add(new PropertyGroupDescription(nameof(FacePartOption.Group)));
 
-            // VM は開き直すたびに作り直される。タブの表示切り替えを待たずに、保存しておいたキャラクターで一覧を用意しておく
             RefreshCharacters();
         }
 
@@ -268,7 +264,6 @@ namespace PresetStudio.ViewModel
                         break;
                 }
 
-                // グループ分けは項目を入れ直さないと反映されない
                 Settings.Save();
                 RebuildEntries();
                 SelectedEntry = (IPreviewItem)source;
@@ -278,7 +273,6 @@ namespace PresetStudio.ViewModel
             if (!moved)
                 return;
 
-            // 一覧は保存順の部分集合なので、同じ移動をすれば選択を保ったまま並びが揃う
             ListOrder.Move(Entries, (IPreviewItem)source, (IPreviewItem)target, after);
             Settings.Save();
         }
@@ -316,7 +310,6 @@ namespace PresetStudio.ViewModel
             var name = selectedCharacter?.Name ?? Settings.TachieCharacterName;
             if (!characters.SequenceEqual(Characters))
             {
-                // Clear して入れ直すと ComboBox の選択が外れるので、差分だけ入れ替える
                 isSyncingCharacters = true;
                 try
                 {
@@ -360,7 +353,6 @@ namespace PresetStudio.ViewModel
 
             if (CharacterProvider.HasTachie(character) && !EntryKeys.IsHidden(EntryKeys.GetDefaultFace(character.Name)))
                 Entries.Add(GetDefaultFace(character));
-            // グループは最初に出てきた順に並ぶので、フォルダなしを先にしてフォルダ名順に並べる（OrderBy は安定なので中は保存順のまま）
             foreach (var face in Settings.FacePresets.Where(face => face.CharacterName == character.Name).OrderBy(face => face.Folder.Length > 0).ThenBy(face => face.Folder, StringComparer.CurrentCulture))
                 Entries.Add(face);
 
@@ -431,7 +423,6 @@ namespace PresetStudio.ViewModel
             RebuildEntries();
         }
 
-        /// <summary>名前とフォルダを入れてもらう。フォルダ欄には同じ種類の既存のフォルダを候補に出す</summary>
         private static NameInputResult? ShowNameInput(string title, bool isTachie, string initialName, string initialFolder)
         {
             var entries = isTachie
@@ -519,7 +510,6 @@ namespace PresetStudio.ViewModel
             Settings.Save();
             if (TachieFolder.Normalize(folder) != currentFolder)
             {
-                // グループ分けは項目を入れ直さないと反映されない
                 RebuildEntries();
                 SelectedEntry = entry;
             }

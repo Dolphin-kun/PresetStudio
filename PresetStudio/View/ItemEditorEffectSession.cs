@@ -29,10 +29,6 @@ namespace PresetStudio.View
         Audio,
     }
 
-    /// <summary>
-    /// アイテム編集のエフェクト一覧の上に、エフェクトのプリセット（プラグインのテンプレートと YMM4 のエフェクトテンプレート）を並べる。
-    /// 映像エフェクトと音声エフェクトで 1 つずつ作る
-    /// </summary>
     internal sealed class ItemEditorEffectSession
     {
         private static readonly DependencyProperty VideoSessionProperty =
@@ -45,11 +41,9 @@ namespace PresetStudio.View
         private static readonly PreviewVideoInfo previewVideoInfo = new(1920, 1080, 30, 48000);
         private const int PeakColumns = 160;
 
-        // 開き直すたびにサムネイルや波形を作り直さないよう、テンプレートごとの表示用の項目は使い回す
         private static readonly ConditionalWeakTable<EffectTemplate<IVideoEffect>, EffectPreset> videoPresets = [];
         private static readonly ConditionalWeakTable<EffectTemplate<IAudioEffect>, AudioEffectPreset> audioPresets = [];
 
-        // エフェクトの処理は同時に 1 つずつ
         private static readonly SemaphoreSlim audioProcessing = new(1, 1);
 
         private readonly ItemEditorView view;
@@ -102,7 +96,6 @@ namespace PresetStudio.View
 
         private INotifyCollectionChanged YmmTemplates => IsVideo ? YmmSettings.EffectTemplate : YmmSettings.AudioEffectTemplate;
 
-        // wanted は丸ごと差し替えるので、そのときどきの中身で答える
         private bool IsWanted(IPreviewItem item) => wanted.Contains(item);
 
         private void Start()
@@ -296,7 +289,6 @@ namespace PresetStudio.View
                 container.Margin = margin;
         }
 
-        /// <summary>エフェクトの一覧（VideoEffectSelector / AudioEffectSelector）を探す。グループが閉じているなどで見えなければ null</summary>
         private FrameworkElement? FindEffectSelector()
         {
             if (!Settings.ShowEffectsInItemEditor || !view.IsVisible || view.DataContext is not ItemEditorViewModel viewModel)
@@ -327,7 +319,6 @@ namespace PresetStudio.View
             if (groupFinder.FindGroupContainer(cachedGroup) is not { } groupContainer)
                 return null;
 
-            // 一覧はグループを開いたときに作られるので、見つかるまで探し直す
             if (!ReferenceEquals(cachedGroupContainer, groupContainer) || cachedSelector is null || !cachedSelector.IsLoaded)
             {
                 cachedGroupContainer = groupContainer;
@@ -379,7 +370,6 @@ namespace PresetStudio.View
                 EffectTemplateSaver.Save(audioItem, owner, StopPreview);
         }
 
-        /// <param name="indices">追加するエフェクト（テンプレートの中の順番）。null ならすべて</param>
         private void Apply(object entry, IReadOnlyList<int>? indices)
         {
             if (view.DataContext is not ItemEditorViewModel viewModel)
@@ -412,7 +402,6 @@ namespace PresetStudio.View
         {
             switch (entry)
             {
-                // 映像はマウスを乗せる・クリックでアニメーション（クリックは最初から）
                 case EffectPreset effect:
                     if (!isClick && animation?.Target == effect)
                         return;
@@ -432,7 +421,6 @@ namespace PresetStudio.View
                     animation = new PreviewAnimation(animationWorker, effect, () => PresetPreviewRenderer.CreateEffectPreviewItems(effects, previewVideoInfo.FPS, imagePath));
                     break;
 
-                // 音声はクリックで再生・停止（マウスを乗せただけでは鳴らさない）
                 case AudioEffectPreset audio when isClick:
                     _ = ToggleAudioAsync(audio);
                     break;
@@ -544,7 +532,6 @@ namespace PresetStudio.View
 
         private void RenderThumbnail(EffectPreset effect)
         {
-            // アニメーション中はその画像を出しているので、終わってから作る
             if (effect.PreviewImage is not null || animation?.Target == effect || pending.Contains(effect))
                 return;
 

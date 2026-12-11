@@ -20,7 +20,6 @@ namespace PresetStudio.Model
         public ImmutableList<IVideoEffect> FaceEffects { get; set; } = [];
 
         private string folder = string.Empty;
-        /// <summary>一覧で分けて表示するフォルダ。空ならフォルダなし</summary>
         public string Folder { get => folder; set => Set(ref folder, TachieFolder.Normalize(value), nameof(Folder), nameof(GroupLabel)); }
 
         [JsonIgnore]
@@ -44,7 +43,6 @@ namespace PresetStudio.Model
         public TachieItem Item { get; set; } = new();
 
         private string folder = string.Empty;
-        /// <summary>一覧で分けて表示するフォルダ。空ならフォルダなし</summary>
         public string Folder { get => folder; set => Set(ref folder, TachieFolder.Normalize(value), nameof(Folder), nameof(GroupLabel)); }
 
         [JsonIgnore]

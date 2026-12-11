@@ -2,9 +2,6 @@ using System.Windows;
 
 namespace PresetStudio.View
 {
-    /// <summary>
-    /// 一覧に、そのタブのプレビューの大きさ（ThumbnailLayout）を持たせる。項目のテンプレートはここから大きさを読む
-    /// </summary>
     public static class ThumbnailSize
     {
         public static readonly DependencyProperty LayoutProperty =

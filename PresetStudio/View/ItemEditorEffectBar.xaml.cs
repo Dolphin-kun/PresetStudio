@@ -13,23 +13,16 @@ using static PresetStudio.View.VisualTreeSearch;
 
 namespace PresetStudio.View
 {
-    /// <summary>
-    /// アイテム編集のエフェクト一覧の上に出す、エフェクトのプリセットのバー（映像・音声で共通）
-    /// </summary>
     internal partial class ItemEditorEffectBar : UserControl
     {
         public event Action? AddRequested;
 
-        /// <summary>ダブルクリック。編集中のアイテムに追加する</summary>
         public event Action<object>? ApplyRequested;
 
-        /// <summary>右クリックメニューでエフェクトを選んで追加する（テンプレートの中の順番）</summary>
         public event Action<object, IReadOnlyList<int>>? ApplyPartRequested;
 
-        /// <summary>マウスを乗せた・クリックした。映像はアニメーション、音声は再生する</summary>
         public event Action<object, bool>? PreviewRequested;
 
-        /// <summary>マウスが離れた</summary>
         public event Action<object>? PreviewEnded;
 
         public event Action<MouseWheelEventArgs>? WheelPassed;
@@ -112,7 +105,6 @@ namespace PresetStudio.View
                 return;
             }
 
-            // チェックしても閉じないようにして、まとめて選んでから追加できるようにする
             var checks = labels.Select(label => new MenuItem { Header = label, IsCheckable = true, IsChecked = true, StaysOpenOnClick = true }).ToList();
             var add = new MenuItem { Header = Texts.AddCheckedEffects };
             add.Click += (_, _) =>
@@ -151,7 +143,6 @@ namespace PresetStudio.View
             if (entry is null)
                 return;
 
-            // ほかのタブと同じく、追加はダブルクリック。クリックはプレビュー
             if (e.ClickCount == 1)
             {
                 PreviewRequested?.Invoke(entry, true);
@@ -195,7 +186,6 @@ namespace PresetStudio.View
         {
             for (var element = source as DependencyObject; element is not null && element != EffectList; element = VisualTreeHelper.GetParent(element))
             {
-                // 再生位置のバーは自分で操作を受けるので、カードのクリックとして扱わない
                 if (element is ButtonBase or ScrollBar or PlaybackBar)
                     return null;
 

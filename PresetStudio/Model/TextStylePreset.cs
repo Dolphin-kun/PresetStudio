@@ -42,18 +42,15 @@ namespace PresetStudio.Model
 
         private const int ShownEffectCount = 2;
 
-        /// <summary>プレビューのみ表示のカードに並べるエフェクト名。入りきらない分は HasMoreEffects で「⋮」にする</summary>
         [JsonIgnore]
         public IReadOnlyList<string> ShownEffects => [.. GetEffectLabels().Take(ShownEffectCount)];
 
         [JsonIgnore]
         public bool HasMoreEffects => Current.Item.VideoEffects.Count > ShownEffectCount;
 
-        /// <summary>表示中のパターンのエフェクト名を 1 行に並べたもの。入りきらない分は省略して表示する</summary>
         [JsonIgnore]
         public string EffectText => string.Join(" / ", GetEffectLabels());
 
-        /// <summary>表示中のパターンのエフェクト名をすべて並べたもの</summary>
         [JsonIgnore]
         public string? EffectToolTipText => HasEffects ? string.Join(Environment.NewLine, GetEffectLabels()) : null;
 
@@ -71,7 +68,6 @@ namespace PresetStudio.Model
             OnPropertyChanged(nameof(HasMoreEffects));
         }
 
-        /// <summary>プレビューのみ表示でパターンを表す〇の色。null なら文字色を使う</summary>
         private Color? dotColor;
         public Color? DotColor { get => dotColor; set => Set(ref dotColor, value, nameof(DotColor), nameof(DotBrush)); }
 
@@ -88,7 +84,6 @@ namespace PresetStudio.Model
 
         public ObservableCollection<TextStylePreset> Variants { get; } = [];
 
-        /// <summary>自分とパターンを並べたもの。〇の一覧に使う</summary>
         [JsonIgnore]
         public IReadOnlyList<TextStylePreset> Nodes => [this, .. Variants];
 
@@ -154,7 +149,6 @@ namespace PresetStudio.Model
         {
             Variants.CollectionChanged += (_, e) =>
             {
-                // パターンの中身が上書きされたら、表示中のエフェクト名も更新する
                 foreach (var variant in e.OldItems?.OfType<TextStylePreset>() ?? [])
                     variant.PropertyChanged -= Variant_PropertyChanged;
                 foreach (var variant in e.NewItems?.OfType<TextStylePreset>() ?? [])

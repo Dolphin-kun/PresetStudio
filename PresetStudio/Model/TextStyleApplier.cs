@@ -64,8 +64,6 @@ namespace PresetStudio.Model
             appliedPresetEffects.Remove(target);
         }
 
-        // 「元のエフェクトを削除」がオンなら、テキスト・字幕は元から付いていたエフェクトも外してプリセットのエフェクトだけにする。
-        // 図形や画像などはプリセットのエフェクトを足すだけの使い方なので、元のエフェクトは残す。
         private static bool ReplacesAllEffects(object owner) => PresetStudioSettings.Default.ReplaceEffects && owner is TextItem or VoiceItem;
 
         private static System.Collections.Immutable.ImmutableList<IVideoEffect> SwapEffects(object owner, IEnumerable<IVideoEffect> current, TextItem oldStyle, TextItem newStyle)
