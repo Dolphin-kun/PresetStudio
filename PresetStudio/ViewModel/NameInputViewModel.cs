@@ -11,7 +11,7 @@ namespace PresetStudio.ViewModel
 
         public string PlaceHolder { get; }
 
-        public string CategoryPlaceHolder { get; } = Texts.Category;
+        public string CategoryPlaceHolder { get; private init; } = Texts.Category;
 
         public bool IsCategoryEditable { get; }
 
@@ -64,7 +64,14 @@ namespace PresetStudio.ViewModel
         private string previewText = string.Empty;
         public string PreviewText { get => previewText; set => Set(ref previewText, value ?? string.Empty); }
 
-        public bool CanSubmit => AllowEmpty || !string.IsNullOrWhiteSpace(Name);
+        public bool CanSubmit => (AllowEmpty || !string.IsNullOrWhiteSpace(Name)) && (!HasChoices || Choices.Any(choice => choice.IsChecked));
+
+        /// <summary>名前と一緒に選ぶ項目（保存するエフェクトなど）。なければ出さない</summary>
+        public IReadOnlyList<NameInputChoice> Choices { get; private init; } = [];
+
+        public bool HasChoices => Choices.Count > 0;
+
+        public string ChoicesHeader { get; private init; } = string.Empty;
 
         private NameInputViewModel(
             string placeHolder,
@@ -100,9 +107,20 @@ namespace PresetStudio.ViewModel
             string initialCategory = "",
             bool allowEmpty = false,
             Window? owner = null,
-            string? previewText = null)
+            string? previewText = null,
+            IReadOnlyList<(string Label, bool IsChecked)>? choices = null,
+            string? choicesHeader = null,
+            string? categoryPlaceHolder = null)
         {
-            var viewModel = new NameInputViewModel(placeHolder, names, categories, initialName, initialCategory, allowEmpty, previewText);
+            var viewModel = new NameInputViewModel(placeHolder, names, categories, initialName, initialCategory, allowEmpty, previewText)
+            {
+                Choices = [.. (choices ?? []).Select(choice => new NameInputChoice(choice.Label, choice.IsChecked))],
+                ChoicesHeader = choicesHeader ?? string.Empty,
+                CategoryPlaceHolder = categoryPlaceHolder ?? Texts.Category,
+            };
+            foreach (var choice in viewModel.Choices)
+                choice.PropertyChanged += (_, _) => viewModel.OnPropertyChanged(nameof(CanSubmit));
+
             var window = new NameInputWindow(viewModel)
             {
                 Owner = owner ?? Application.Current?.MainWindow,
@@ -111,9 +129,24 @@ namespace PresetStudio.ViewModel
 
             return window.ShowDialog() == true
                 ? new NameInputResult(viewModel.Name.Trim(), viewModel.Category.Trim(), viewModel.PreviewText.Length == 0 ? null : viewModel.PreviewText)
+                {
+                    CheckedIndices = [.. viewModel.Choices.Select((choice, index) => (choice, index)).Where(x => x.choice.IsChecked).Select(x => x.index)],
+                }
                 : null;
         }
     }
 
-    internal sealed record NameInputResult(string Name, string Category, string? PreviewText);
+    internal sealed class NameInputChoice(string label, bool isChecked) : Bindable
+    {
+        public string Label { get; } = label;
+
+        private bool isChecked = isChecked;
+        public bool IsChecked { get => isChecked; set => Set(ref isChecked, value); }
+    }
+
+    internal sealed record NameInputResult(string Name, string Category, string? PreviewText)
+    {
+        /// <summary>チェックを入れた項目の番号。項目がないときは空</summary>
+        public IReadOnlyList<int> CheckedIndices { get; init; } = [];
+    }
 }

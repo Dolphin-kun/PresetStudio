@@ -1,5 +1,4 @@
-using System.IO;
-using System.Numerics;
+﻿using System.Numerics;
 using System.Reflection;
 using System.Windows.Media.Imaging;
 using Vortice;
@@ -57,9 +56,9 @@ namespace PresetStudio.Preview
             FileGroupType.TachieParts,
         ];
 
-        public static IReadOnlyList<IItem> CreateEffectPreviewItems(IEnumerable<IVideoEffect> effects, int fps)
+        public static IReadOnlyList<IItem> CreateEffectPreviewItems(IEnumerable<IVideoEffect> effects, int fps, string? imagePath = null)
         {
-            var imagePath = EffectSampleImage.GetPath();
+            imagePath ??= EffectSampleImage.GetPath();
             return
             [
                 new ImageItem(imagePath)
@@ -371,7 +370,7 @@ namespace PresetStudio.Preview
             timeline.RefreshTimelineLengthAndMaxLayer();
         }
 
-        private BitmapImage RenderThumbnail(RawRectF? bounds, bool fillBounds)
+        private BitmapSource RenderThumbnail(RawRectF? bounds, bool fillBounds)
         {
             var context = source.Devices.DeviceContext;
             var image = source.Output;
@@ -417,46 +416,43 @@ namespace PresetStudio.Preview
                 context.Target = null;
             }
 
-            return CreateBitmapSource(target);
+            return CreateBitmapSource(context, target);
         }
 
-        private BitmapImage CreateBitmapSource(ID2D1Bitmap1 bitmap)
+        /// <summary>
+        /// 描いた絵を画像形式に変換せず、画素をそのまま WPF の画像にする。
+        /// PNG などへの変換と読み込みが要らないので軽く、透明度もそのまま残るので後ろの背景色が見える
+        /// </summary>
+        private static BitmapSource CreateBitmapSource(ID2D1DeviceContext context, ID2D1Bitmap1 bitmap)
         {
-            using var stream = new MemoryStream();
-            using var factory = new Vortice.WIC.IWICImagingFactory2();
-            using var encoder = factory.CreateEncoder(Vortice.WIC.ContainerFormat.Bmp);
-            using var imageEncoder = factory.CreateImageEncoder(source.Devices.D2D.Device);
+            var size = bitmap.PixelSize;
+            using var readable = context.CreateBitmap(
+                size,
+                IntPtr.Zero,
+                0,
+                new BitmapProperties1(
+                    new PixelFormat(Format.B8G8R8A8_UNorm, AlphaMode.Premultiplied),
+                    96,
+                    96,
+                    BitmapOptions.CannotDraw | BitmapOptions.CpuRead));
+            readable.CopyFromBitmap(bitmap);
 
-            encoder.Initialize(stream);
-            using var frame = encoder.CreateNewFrame(out var options);
+            var mapped = readable.Map(MapOptions.Read);
             try
             {
-                frame.Initialize(null);
-                var parameters = new Vortice.WIC.WICImageParameters
-                {
-                    PixelFormat = new PixelFormat(Format.B8G8R8A8_UNorm, AlphaMode.Premultiplied),
-                    DpiX = 96,
-                    DpiY = 96,
-                    PixelWidth = bitmap.PixelSize.Width,
-                    PixelHeight = bitmap.PixelSize.Height,
-                };
-                imageEncoder.WriteFrame(bitmap, frame, ref parameters);
-                frame.Commit();
-                encoder.Commit();
+                var stride = size.Width * 4;
+                var pixels = new byte[stride * size.Height];
+                for (var y = 0; y < size.Height; y++)
+                    System.Runtime.InteropServices.Marshal.Copy(mapped.Bits + y * mapped.Pitch, pixels, y * stride, stride);
+
+                var result = BitmapSource.Create(size.Width, size.Height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32, null, pixels, stride);
+                result.Freeze();
+                return result;
             }
             finally
             {
-                options?.Dispose();
+                readable.Unmap();
             }
-
-            stream.Position = 0;
-            var result = new BitmapImage();
-            result.BeginInit();
-            result.StreamSource = stream;
-            result.CacheOption = BitmapCacheOption.OnLoad;
-            result.EndInit();
-            result.Freeze();
-            return result;
         }
 
         public void Dispose() => ((IDisposable)source).Dispose();

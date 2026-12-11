@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
@@ -16,6 +16,7 @@ using YukkuriMovieMaker.Controls;
 using YukkuriMovieMaker.Project.Items;
 using YukkuriMovieMaker.ViewModels;
 using YukkuriMovieMaker.Views;
+using static PresetStudio.View.VisualTreeSearch;
 
 namespace PresetStudio.View
 {
@@ -34,15 +35,28 @@ namespace PresetStudio.View
 
         private static void OnLoaded(object sender, RoutedEventArgs e)
         {
-            if (sender is not ItemEditorView view || ItemEditorPresetSession.IsAttached(view))
+            if (sender is not ItemEditorView view)
                 return;
 
             try
             {
-                ItemEditorPresetSession.Attach(view);
+                if (!ItemEditorPresetSession.IsAttached(view))
+                    ItemEditorPresetSession.Attach(view);
             }
             catch
             {
+            }
+
+            foreach (var kind in (EffectKind[])[EffectKind.Video, EffectKind.Audio])
+            {
+                try
+                {
+                    if (!ItemEditorEffectSession.IsAttached(view, kind))
+                        ItemEditorEffectSession.Attach(view, kind);
+                }
+                catch
+                {
+                }
             }
         }
     }
@@ -58,17 +72,16 @@ namespace PresetStudio.View
 
         private readonly ItemEditorView view;
         private readonly ItemEditorPresetBar bar = new();
+
+        // 「テキスト」の行の上に「プリセット」のラベル付きでバーを置く
+        private readonly LabeledBarHost textBarHost;
+        private FrameworkElement? cachedContent;
         private readonly ObservableCollection<object> entries = [];
         private readonly List<TextStylePreset> watchedPresets = [];
         private string shownFolder = string.Empty;
-        private readonly HashSet<TextStylePreset> pendingThumbnails = new(ReferenceEqualityComparer.Instance);
-        private volatile HashSet<TextStylePreset> wantedThumbnails = new(ReferenceEqualityComparer.Instance);
-        private PropertiesEditor? editor;
-        private ItemsControl? groupsControl;
-        private FrameworkElement? container;
-        private Thickness containerMargin;
-        private AdornerLayer? layer;
-        private PresetBarAdorner? adorner;
+        private readonly HashSet<TextStylePreset> pendingThumbnails = [with(ReferenceEqualityComparer.Instance)];
+        private volatile HashSet<TextStylePreset> wantedThumbnails = [with(ReferenceEqualityComparer.Instance)];
+        private readonly PropertyGroupFinder groupFinder;
         private RenderWorker? worker;
         private Window? ownerWindow;
         private (int Start, int Length)? pressedRange;
@@ -82,6 +95,8 @@ namespace PresetStudio.View
         private ItemEditorPresetSession(ItemEditorView view)
         {
             this.view = view;
+            groupFinder = new PropertyGroupFinder(view);
+            textBarHost = new LabeledBarHost(bar, 26, bar.Margin.Top);
         }
 
         public static bool IsAttached(ItemEditorView view) => view.GetValue(SessionProperty) is not null;
@@ -144,7 +159,7 @@ namespace PresetStudio.View
 
             try
             {
-                Detach();
+                textBarHost.Detach();
             }
             catch
             {
@@ -157,9 +172,26 @@ namespace PresetStudio.View
 
         private void View_LayoutUpdated(object? sender, EventArgs e) => Update();
 
-        private void Source_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildPresets();
+        private bool isRebuildScheduled;
 
-        private void PresetLibrary_FavoriteChanged(object? sender, EventArgs e) => RebuildPresets();
+        // 並べ替えで何回も変わっても、一覧は 1 回だけ作り直す
+        private void Source_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (isRebuildScheduled)
+                return;
+
+            isRebuildScheduled = true;
+            view.Dispatcher.BeginInvoke(() =>
+            {
+                isRebuildScheduled = false;
+                RebuildPresets();
+            }, System.Windows.Threading.DispatcherPriority.Background);
+        }
+
+        private void PresetLibrary_FavoriteChanged(object? sender, EventArgs e)
+        {
+            RebuildPresets();
+        }
 
         private void Settings_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -222,8 +254,8 @@ namespace PresetStudio.View
 
         private void PassWheel(MouseWheelEventArgs e)
         {
-            DependencyObject? element = container;
-            while (element is not null && element is not ScrollViewer)
+            DependencyObject? element = textBarHost.Target;
+            while (element is not null and not ScrollViewer)
                 element = VisualTreeHelper.GetParent(element);
 
             if (element is ScrollViewer viewer)
@@ -269,20 +301,33 @@ namespace PresetStudio.View
                 RefreshLinkHighlight();
             }
 
-            var target = FindTextGroupContent();
-            if (target != container)
+            var target = FindTextEditor();
+            if (target != textBarHost.Target)
             {
-                Detach();
-                if (target is not null)
-                    AttachTo(target);
+                textBarHost.Detach();
+                if (target is not null && cachedContent is { } content)
+                    textBarHost.Attach(target, content);
             }
 
-            if (container is null)
-                return;
+            textBarHost.Update();
+        }
 
-            var margin = new Thickness(containerMargin.Left, containerMargin.Top + bar.DesiredSize.Height, containerMargin.Right, containerMargin.Bottom);
-            if (container.Margin != margin)
-                container.Margin = margin;
+        private RichTextEditor? cachedTextEditor;
+
+        /// <summary>
+        /// テキストの入力欄を探す。バーはこの入力欄の行（「テキスト」のラベルと入力欄）の上に置く
+        /// </summary>
+        private FrameworkElement? FindTextEditor()
+        {
+            if (FindTextGroupContent() is not { } content)
+                return null;
+
+            cachedContent = content;
+
+            if (cachedTextEditor is null || !cachedTextEditor.IsLoaded || !content.IsAncestorOf(cachedTextEditor))
+                cachedTextEditor = FindDescendants<RichTextEditor>(content).FirstOrDefault();
+
+            return cachedTextEditor is { IsVisible: true } textEditor ? textEditor : null;
         }
 
         private FrameworkElement? FindTextGroupContent()
@@ -294,8 +339,7 @@ namespace PresetStudio.View
             if (items.Count == 0)
                 return null;
 
-            editor ??= FindDescendants<PropertiesEditor>(view).FirstOrDefault();
-            if (editor is null)
+            if (groupFinder.FindEditor() is not { } editor)
                 return null;
 
             var groups = editor.Groups;
@@ -315,8 +359,7 @@ namespace PresetStudio.View
                 return null;
             }
 
-            groupsControl ??= FindDescendants<ItemsControl>(editor).FirstOrDefault(control => control.ItemsSource == editor.Groups);
-            if (groupsControl?.ItemContainerGenerator.ContainerFromItem(cachedGroup) is not FrameworkElement groupContainer)
+            if (groupFinder.FindGroupContainer(cachedGroup) is not { } groupContainer)
                 return null;
 
             if (!ReferenceEquals(cachedGroupContainer, groupContainer) || cachedExpander is null)
@@ -330,33 +373,6 @@ namespace PresetStudio.View
                 : null;
         }
 
-        private void AttachTo(FrameworkElement target)
-        {
-            if (AdornerLayer.GetAdornerLayer(target) is not { } targetLayer)
-                return;
-
-            container = target;
-            containerMargin = target.Margin;
-            layer = targetLayer;
-            adorner = new PresetBarAdorner(target, bar);
-            layer.Add(adorner);
-        }
-
-        private void Detach()
-        {
-            container?.Margin = containerMargin;
-
-            if (adorner is not null)
-            {
-                layer?.Remove(adorner);
-                adorner.Release();
-            }
-
-            container = null;
-            layer = null;
-            adorner = null;
-        }
-
         private void AddPreset()
         {
             if (view.DataContext is not ItemEditorViewModel viewModel)
@@ -368,10 +384,11 @@ namespace PresetStudio.View
 
             var owner = Window.GetWindow(view);
             var title = items.Count == 1 ? Texts.AddPreset : string.Format(Texts.AddPresets, items.Count);
-            if (NameInputViewModel.Show(title, Texts.NameLabel, PresetLibrary.GetNames(), PresetLibrary.GetCategories(), owner: owner, previewText: string.Empty) is not { } input)
+            var choices = PresetLibrary.GetEffectChoices(items);
+            if (NameInputViewModel.Show(title, Texts.NameLabel, PresetLibrary.GetNames(), PresetLibrary.GetCategories(), owner: owner, previewText: string.Empty, choices: choices, choicesHeader: Texts.EffectsToSave) is not { } input)
                 return;
 
-            var placed = PresetLibrary.PutItems(input.Name, input.Category, shownFolder, items, input.PreviewText, owner);
+            var placed = PresetLibrary.PutItems(input.Name, input.Category, shownFolder, PresetLibrary.KeepEffects(items, choices, input.CheckedIndices), input.PreviewText, owner);
             if (placed.Count == 0)
                 return;
 
@@ -400,7 +417,7 @@ namespace PresetStudio.View
 
         private (int Start, int Length)? GetTextSelection()
         {
-            if (container is null || FindDescendants<RichTextEditor>(container).FirstOrDefault() is not { IsKeyboardFocusWithin: true } textEditor)
+            if (textBarHost.Target is not RichTextEditor { IsKeyboardFocusWithin: true } textEditor)
                 return null;
 
             if (textEditor.Template?.FindName("PARTS_RichTextBox", textEditor) is RichTextBox { IsVisible: true } richTextBox)
@@ -531,8 +548,8 @@ namespace PresetStudio.View
                 range.Start,
                 range.Length,
                 parts,
-                () => viewModel.BeginEditCommand.Execute(),
-                () => viewModel.EndEditCommand.Execute());
+                viewModel.BeginEditCommand.Execute,
+                viewModel.EndEditCommand.Execute);
             if (TextSplitService.GetMessage(result) is { } message)
                 MessageWindow.Inform(message, owner);
         }
@@ -542,8 +559,8 @@ namespace PresetStudio.View
             if (preset.Variants.Count == 0)
                 return;
 
+            // プレビューを切り替えるだけ。適用はクリックで行う
             preset.MoveVariant(delta);
-            Apply(preset, TextStyleApplier.CurrentParts, null);
             wantedThumbnails = new HashSet<TextStylePreset>(wantedThumbnails.Append(preset.Current), ReferenceEqualityComparer.Instance);
             RenderThumbnail(preset.Current);
         }
@@ -598,22 +615,6 @@ namespace PresetStudio.View
             finally
             {
                 pendingThumbnails.Remove(preset);
-            }
-        }
-
-        private static IEnumerable<T> FindDescendants<T>(DependencyObject parent) where T : DependencyObject
-        {
-            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-            {
-                var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is T match)
-                {
-                    yield return match;
-                    continue;
-                }
-
-                foreach (var descendant in FindDescendants<T>(child))
-                    yield return descendant;
             }
         }
     }

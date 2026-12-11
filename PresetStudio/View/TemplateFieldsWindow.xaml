@@ -20,6 +20,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="26" />
         </Grid.RowDefinitions>
@@ -30,7 +31,23 @@
                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
                    Text="{x:Static ps:Texts.TemplateFieldsHelp}" />
 
-        <ScrollViewer Grid.Row="1"
+        <!-- 右の欄は「入力画面に出す名前」。値の初期値はテンプレートに入っているものがそのまま使われる -->
+        <Grid Grid.Row="1" Margin="0,0,0,2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="140" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       Margin="6,0,4,0"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                       Text="{x:Static ps:Texts.TemplateFieldColumnItem}" />
+            <TextBlock Grid.Column="1"
+                       Margin="4,0,0,0"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                       Text="{x:Static ps:Texts.TemplateFieldColumnLabel}" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="2"
                       VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding Options}">
                 <ItemsControl.ItemTemplate>
@@ -57,7 +74,7 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="2"
+        <StackPanel Grid.Row="3"
                     HorizontalAlignment="Right"
                     Orientation="Horizontal">
             <Button Width="100"

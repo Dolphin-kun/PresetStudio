@@ -56,7 +56,7 @@ namespace PresetStudio.View
             IsDragging = true;
             try
             {
-                DragDrop.DoDragDrop(host, data.ToDataObject(), DragDropEffects.Copy);
+                DragDrop.DoDragDrop(host, data.ToDataObject(entry), DragDropEffects.Copy | DragDropEffects.Move);
             }
             finally
             {
@@ -71,7 +71,7 @@ namespace PresetStudio.View
             {
                 switch (element)
                 {
-                    case ButtonBase or TextBoxBase or ScrollBar or Thumb:
+                    case ButtonBase or TextBoxBase or ScrollBar or Thumb or PlaybackBar:
                         return null;
                     case ListBoxItem item:
                         return item.DataContext;

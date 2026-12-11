@@ -1,11 +1,10 @@
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using PresetStudio.Model;
@@ -13,12 +12,10 @@ using PresetStudio.Preview;
 using PresetStudio.Settings;
 using PresetStudio.View;
 using YukkuriMovieMaker.Commons;
-using YukkuriMovieMaker.Controls;
 using YukkuriMovieMaker.Plugin;
 using YukkuriMovieMaker.Plugin.Effects;
 using YukkuriMovieMaker.Project;
 using YukkuriMovieMaker.Project.Items;
-using YukkuriMovieMaker.Resources.Localization;
 using YukkuriMovieMaker.Settings;
 using YukkuriMovieMaker.UndoRedo;
 
@@ -26,10 +23,6 @@ namespace PresetStudio.ViewModel
 {
     internal sealed class PresetStudioViewModel : Bindable, ITimelineToolViewModel, IDisposable
     {
-        private const double MinThumbnailScale = 0.5;
-        private const double MaxThumbnailScale = 2;
-        private const double ThumbnailScaleStep = 0.1;
-
         private static readonly NaturalComparer nameComparer = new();
 
         private Timeline? timeline;
@@ -40,8 +33,8 @@ namespace PresetStudio.ViewModel
         private PreviewAnimation? previewAnimation;
         private IReadOnlyList<IItem> selectedItems = [];
         private readonly Dictionary<object, IReadOnlyList<IPreviewItem>> visibleItemsBySource = [];
-        private readonly HashSet<IPreviewItem> pendingThumbnails = new(ReferenceEqualityComparer.Instance);
-        private volatile HashSet<IPreviewItem> wantedThumbnails = new(ReferenceEqualityComparer.Instance);
+        private readonly HashSet<IPreviewItem> pendingThumbnails = [with(ReferenceEqualityComparer.Instance)];
+        private volatile HashSet<IPreviewItem> wantedThumbnails = [with(ReferenceEqualityComparer.Instance)];
         private List<EffectPreset>? defaultEffects;
         private bool isAddingTemplate;
         private bool isRebuildingEntries;
@@ -76,13 +69,20 @@ namespace PresetStudio.ViewModel
         }
 
         private string currentFolder = string.Empty;
-        public string CurrentFolder { get => currentFolder; private set => Set(ref currentFolder, value, nameof(CurrentFolder), nameof(UpFolderToolTip)); }
+        public string CurrentFolder { get => currentFolder; private set => Set(ref currentFolder, value, nameof(CurrentFolder), nameof(UpFolderToolTip), nameof(ParentFolder)); }
 
-        public double ThumbnailWidth => (IsPreviewOnly ? 100 : 160) * PresetStudioSettings.Default.ThumbnailScale;
+        // プレビューの大きさ。Ctrl + ホイールで変えた拡大率はタブごとに覚える
+        public ThumbnailLayout TextLayout { get; } = new("Text", followsPreviewOnly: true);
 
-        public double ThumbnailHeight => (IsPreviewOnly ? 100 : 90) * PresetStudioSettings.Default.ThumbnailScale;
+        public ThumbnailLayout VideoEffectLayout { get; } = new("VideoEffects");
 
-        public double FolderIconSize => (IsPreviewOnly ? 64 : 80) * PresetStudioSettings.Default.ThumbnailScale;
+        public ThumbnailLayout AudioEffectLayout { get; } = new("AudioEffects");
+
+        public ThumbnailLayout TransitionLayout { get; } = new("Transitions");
+
+        public ThumbnailLayout TachieLayout { get; } = new("Tachie");
+
+        public ThumbnailLayout TemplateLayout { get; } = new("Templates");
 
         public bool IsPreviewOnly
         {
@@ -94,14 +94,12 @@ namespace PresetStudio.ViewModel
 
                 PresetStudioSettings.Default.IsPreviewOnly = value;
                 OnPropertyChanged(nameof(IsPreviewOnly));
-                OnPropertyChanged(nameof(ShowsLabels));
-                OnPropertyChanged(nameof(ThumbnailWidth));
-                OnPropertyChanged(nameof(ThumbnailHeight));
-                OnPropertyChanged(nameof(FolderIconSize));
+                TextLayout.Refresh();
             }
         }
 
-        public bool ShowsLabels => !IsPreviewOnly;
+        /// <summary>一つ上のフォルダ。いちばん上にいるときは null</summary>
+        public string? ParentFolder => currentFolder.Length == 0 ? null : PresetLibrary.GetParentFolder(currentFolder);
 
         public string UpFolderToolTip => string.Format(Texts.UpFolder, currentFolder.Length == 0 ? Texts.TopFolder : currentFolder.Replace("/", " / "));
 
@@ -134,20 +132,30 @@ namespace PresetStudio.ViewModel
             set
             {
                 if (Set(ref templateSearchText, value ?? string.Empty))
-                    CollectionViewSource.GetDefaultView(Templates).Refresh();
+                    RebuildTemplateEntries();
             }
         }
 
-        private bool isPointerSelecting;
+        /// <summary>テンプレートタブに並べるもの。今開いているフォルダの子フォルダとテンプレート。検索中はすべてのテンプレート</summary>
+        public ObservableCollection<object> TemplateEntries { get; } = [];
 
-        public void BeginPointerSelection() => isPointerSelecting = true;
-
-        public void EndPointerSelection(TextStylePreset? clicked)
+        private string currentTemplateFolder = string.Empty;
+        public string CurrentTemplateFolder
         {
-            isPointerSelecting = false;
-            if (clicked is not null)
-                ApplyPreset(clicked);
+            get => currentTemplateFolder;
+            private set => Set(ref currentTemplateFolder, value, nameof(CurrentTemplateFolder), nameof(UpTemplateFolderToolTip));
         }
+
+        public string UpTemplateFolderToolTip => string.Format(Texts.UpFolder, currentTemplateFolder.Length == 0 ? Texts.TopFolder : currentTemplateFolder.Replace("/", " / "));
+
+        public object? SelectedTemplateEntry
+        {
+            get => SelectedTemplate;
+            set => SelectedTemplate = value as TemplatePreset;
+        }
+
+        /// <summary>プレビューのダブルクリックで適用する（クリックは選択だけ）</summary>
+        public void ApplyByDoubleClick(TextStylePreset preset) => ApplyPreset(preset);
 
         public static PresetDragData? CreateDragData(object entry) => entry switch
         {
@@ -188,6 +196,7 @@ namespace PresetStudio.ViewModel
                     text.Font = font.Name;
                     return true;
                 case VoiceItem voice:
+                    VoiceJimaku.UseOwnSettings(voice);
                     voice.Font = font.Name;
                     return true;
                 default:
@@ -200,7 +209,7 @@ namespace PresetStudio.ViewModel
             if (target is not IVideoItem item)
                 return false;
 
-            item.VideoEffects = item.VideoEffects.AddRange(effect.Template.CreateEffects());
+            VoiceJimaku.AddEffects(item, effect.Template.CreateEffects());
             return true;
         }
 
@@ -213,8 +222,6 @@ namespace PresetStudio.ViewModel
                 if (!Set(ref selectedPreset, value))
                     return;
 
-                if (!isPointerSelecting)
-                    ApplyPreset(value);
                 CommandManager.InvalidateRequerySuggested();
             }
         }
@@ -224,7 +231,11 @@ namespace PresetStudio.ViewModel
         private IReadOnlyList<TemplatePreset> selectedTemplates = [];
 
         private TemplatePreset? selectedTemplate;
-        public TemplatePreset? SelectedTemplate { get => selectedTemplate; set => Set(ref selectedTemplate, value); }
+        public TemplatePreset? SelectedTemplate { get => selectedTemplate; set => Set(ref selectedTemplate, value, nameof(SelectedTemplate), nameof(SelectedTemplateEntry)); }
+
+        public ActionCommand OpenTemplateFolderCommand { get; }
+
+        public ActionCommand GoUpTemplateFolderCommand { get; }
 
         private EffectPreset? selectedEffect;
         public EffectPreset? SelectedEffect
@@ -247,6 +258,11 @@ namespace PresetStudio.ViewModel
         public ActionCommand AddPresetCommand { get; }
 
         public ActionCommand DeletePresetCommand { get; }
+
+        public ActionCommand DeletePresetGroupCommand { get; }
+
+        public ActionCommand ChangePreviewBackgroundCommand { get; }
+
 
         public ActionCommand EditPresetCommand { get; }
 
@@ -273,6 +289,10 @@ namespace PresetStudio.ViewModel
         public ActionCommand AddTemplateCommand { get; }
 
         public ActionCommand RestoreTemplatesCommand { get; }
+
+        public ActionCommand SaveYmm4TemplateCommand { get; }
+
+        public ActionCommand DeleteTemplateCommand { get; }
 
         public ActionCommand RegisterTemplateAsPresetCommand { get; }
 
@@ -303,14 +323,24 @@ namespace PresetStudio.ViewModel
 
         public ActionCommand ResetEffectPreviewImageCommand { get; }
 
+        public ActionCommand SelectEffectItemPreviewImageCommand { get; }
+
+        public ActionCommand ResetEffectItemPreviewImageCommand { get; }
+
+        public ActionCommand OpenEffectPreviewImageFolderCommand { get; }
+
         private string? templateWarning;
         public string? TemplateWarning { get => templateWarning; private set => Set(ref templateWarning, value, nameof(TemplateWarning), nameof(HasTemplateWarning)); }
 
         public bool HasTemplateWarning => TemplateWarning is not null;
 
+        // wantedThumbnails は丸ごと差し替えるので、そのときどきの中身で答える
+        private bool IsThumbnailWanted(IPreviewItem item) => wantedThumbnails.Contains(item);
+
         public PresetStudioViewModel()
         {
-            ThumbnailCache.Register(this, item => wantedThumbnails.Contains(item));
+            PresetStudioSettings.Default.MigrateOrder();
+            ThumbnailCache.Register(this, IsThumbnailWanted);
             RuleImages = new RuleImageTabViewModel(() => timeline, () => selectedItems, () => undoRedoManager?.Record());
             RuleImages.SampleImagesChanged += RuleImages_SampleImagesChanged;
             Tachie = new TachieTabViewModel(() => timeline, () => selectedItems, () => undoRedoManager?.Record());
@@ -324,6 +354,15 @@ namespace PresetStudio.ViewModel
             DeletePresetCommand = new ActionCommand(
                 parameter => GetTargetEntries(parameter).Count != 0,
                 parameter => DeleteEntries(GetTargetEntries(parameter)));
+
+            DeletePresetGroupCommand = new ActionCommand(
+                parameter => GetTargetEntries(parameter).OfType<TextStylePreset>().Any(preset => preset.Variants.Count > 0),
+                parameter => DeletePresetGroups([.. GetTargetEntries(parameter).OfType<TextStylePreset>().Where(preset => preset.Variants.Count > 0)]));
+
+            ChangePreviewBackgroundCommand = new ActionCommand(
+                _ => true,
+                _ => ChangePreviewBackground());
+
 
             EditPresetCommand = new ActionCommand(
                 parameter => GetTargetPreset(parameter) is not null,
@@ -357,6 +396,14 @@ namespace PresetStudio.ViewModel
                 parameter => parameter is FolderEntry,
                 parameter => OpenFolder(((FolderEntry)parameter!).Path));
 
+            OpenTemplateFolderCommand = new ActionCommand(
+                parameter => parameter is FolderEntry,
+                parameter => OpenTemplateFolder(((FolderEntry)parameter!).Path));
+
+            GoUpTemplateFolderCommand = new ActionCommand(
+                _ => currentTemplateFolder.Length > 0,
+                _ => OpenTemplateFolder(PresetLibrary.GetParentFolder(currentTemplateFolder)));
+
             GoUpFolderCommand = new ActionCommand(
                 _ => currentFolder.Length > 0,
                 _ => OpenFolder(PresetLibrary.GetParentFolder(currentFolder)));
@@ -376,6 +423,10 @@ namespace PresetStudio.ViewModel
             RestoreTemplatesCommand = new ActionCommand(
                 _ => true,
                 _ => RestoreTemplates());
+
+            DeleteTemplateCommand = new ActionCommand(
+                parameter => GetTargets(parameter, selectedTemplates, SelectedTemplate).Count > 0,
+                parameter => DeleteTemplates(GetTargets(parameter, selectedTemplates, SelectedTemplate)));
 
             MergePresetsCommand = new ActionCommand(
                 parameter => GetTargetEntries(parameter).OfType<TextStylePreset>().Count() >= 2,
@@ -405,6 +456,10 @@ namespace PresetStudio.ViewModel
                 parameter => GetTargets(parameter, selectedTemplates, SelectedTemplate).Count > 0,
                 parameter => ToggleTemplateCanvas(GetTargets(parameter, selectedTemplates, SelectedTemplate)));
 
+            SaveYmm4TemplateCommand = new ActionCommand(
+                _ => Ymm4Commands.CanSaveTemplate(),
+                _ => Ymm4Commands.SaveTemplate());
+
             RegisterTemplateAsPresetCommand = new ActionCommand(
                 parameter => GetTargets(parameter, selectedTemplates, SelectedTemplate).Any(template => GetTextItem(template) is not null),
                 parameter => RegisterTemplatesAsPresets(GetTargets(parameter, selectedTemplates, SelectedTemplate)));
@@ -418,8 +473,20 @@ namespace PresetStudio.ViewModel
                 _ => AddEffectTemplate());
 
             DeleteEffectTemplateCommand = new ActionCommand(
-                parameter => GetTargets(parameter, selectedEffects, SelectedEffect).Any(effect => effect.IsUserTemplate),
+                parameter => GetTargets(parameter, selectedEffects, SelectedEffect).Any(effect => effect.Source != EffectSource.Default),
                 parameter => DeleteEffectTemplates(GetTargets(parameter, selectedEffects, SelectedEffect)));
+
+            OpenEffectPreviewImageFolderCommand = new ActionCommand(
+                _ => true,
+                _ => EffectPreviewImageStore.OpenFolder());
+
+            SelectEffectItemPreviewImageCommand = new ActionCommand(
+                parameter => GetTargets(parameter, selectedEffects, SelectedEffect).Count > 0,
+                parameter => SelectEffectItemPreviewImage(GetTargets(parameter, selectedEffects, SelectedEffect)));
+
+            ResetEffectItemPreviewImageCommand = new ActionCommand(
+                parameter => GetTargets(parameter, selectedEffects, SelectedEffect).Any(effect => EffectPreviewImageStore.Has(EntryKeys.Get(effect))),
+                parameter => ResetEffectItemPreviewImage(GetTargets(parameter, selectedEffects, SelectedEffect)));
 
             EditEffectTemplateCommand = new ActionCommand(
                 parameter => GetTargetEffect(parameter) is { IsUserTemplate: true },
@@ -437,8 +504,6 @@ namespace PresetStudio.ViewModel
             effectsView.Filter = item =>
                 item is EffectPreset effect && MatchesSearch(effectSearchText, [effect.Name], effect.Template.Categories);
             effectsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(EffectPreset.SourceLabel)));
-            CollectionViewSource.GetDefaultView(Templates).Filter = item =>
-                item is TemplatePreset template && MatchesSearch(templateSearchText, [template.Name], []);
 
             Presets.CollectionChanged += Presets_CollectionChanged;
             PresetLibrary.FavoriteChanged += PresetLibrary_FavoriteChanged;
@@ -465,6 +530,7 @@ namespace PresetStudio.ViewModel
             undoRedoManager = info.UndoRedoManager;
             scenes = info.Scenes;
             PresetLinkStore.EnsureScope(scenes);
+            Tachie.RefreshCharacters();
 
             if (timeline is null)
             {
@@ -510,11 +576,12 @@ namespace PresetStudio.ViewModel
                 return;
 
             var title = items.Count == 1 ? Texts.AddPreset : string.Format(Texts.AddPresets, items.Count);
-            if (NameInputViewModel.Show(title, Texts.NameLabel, PresetLibrary.GetNames(), PresetLibrary.GetCategories(), previewText: string.Empty) is not { } input)
+            var choices = PresetLibrary.GetEffectChoices(items);
+            if (NameInputViewModel.Show(title, Texts.NameLabel, PresetLibrary.GetNames(), PresetLibrary.GetCategories(), previewText: string.Empty, choices: choices, choicesHeader: Texts.EffectsToSave) is not { } input)
                 return;
 
             StopPreviewAnimation();
-            var placed = PresetLibrary.PutItems(input.Name, input.Category, currentFolder, items, input.PreviewText);
+            var placed = PresetLibrary.PutItems(input.Name, input.Category, currentFolder, PresetLibrary.KeepEffects(items, choices, input.CheckedIndices), input.PreviewText);
             if (placed.Count > 0)
                 ShowPlacedPreset(placed[^1].Group, placed[^1].Target);
         }
@@ -606,6 +673,7 @@ namespace PresetStudio.ViewModel
                 preset.Item = next.Item;
                 preset.PreviewImage = next.PreviewImage;
                 preset.PreviewText = next.PreviewText;
+                preset.DotColor = next.DotColor;
             }
             else
             {
@@ -616,17 +684,25 @@ namespace PresetStudio.ViewModel
             }
         }
 
-        public void ChangeThumbnailScale(int delta)
+        public void ShowVariant(TextStylePreset preset, TextStylePreset variant)
         {
-            var settings = PresetStudioSettings.Default;
-            var scale = Math.Clamp(Math.Round(settings.ThumbnailScale + delta * ThumbnailScaleStep, 1), MinThumbnailScale, MaxThumbnailScale);
-            if (scale == settings.ThumbnailScale)
+            if (preset.Current == variant || !preset.Nodes.Contains(variant))
                 return;
 
-            settings.ThumbnailScale = scale;
-            OnPropertyChanged(nameof(ThumbnailWidth));
-            OnPropertyChanged(nameof(ThumbnailHeight));
-            OnPropertyChanged(nameof(FolderIconSize));
+            var isAnimating = previewAnimation is not null;
+            StopPreviewAnimation();
+            // 切り替えるだけで適用はしない（元に戻す履歴が積み重なるため）。適用はクリックで行う
+            preset.ShowVariant(variant);
+            RenderThumbnail(preset.Current);
+
+            if (isAnimating)
+                StartPreviewAnimation(preset);
+        }
+
+        public static void SetDotColor(TextStylePreset variant, System.Windows.Media.Color? color)
+        {
+            variant.DotColor = color;
+            PresetStudioSettings.Default.Save();
         }
 
         public void MoveVariant(TextStylePreset preset, int delta)
@@ -638,9 +714,6 @@ namespace PresetStudio.ViewModel
             StopPreviewAnimation();
             preset.MoveVariant(delta);
             RenderThumbnail(preset.Current);
-
-            if (SelectedPreset == preset)
-                ApplyPreset(preset);
 
             if (isAnimating)
                 StartPreviewAnimation(preset);
@@ -829,13 +902,71 @@ namespace PresetStudio.ViewModel
             SavePresets();
         }
 
+        public void ImportPresetFiles(IReadOnlyList<string> paths)
+        {
+            StopPreviewAnimation();
+            var result = PresetImporter.Import(paths, CurrentFolder);
+            if (result.Added > 0)
+                SavePresets();
+
+            var lines = new List<string> { string.Format(Texts.ImportedPresets, result.Added) };
+            if (result.Skipped > 0)
+                lines.Add(string.Format(Texts.ImportSkipped, result.Skipped));
+            if (result.MissingEffects > 0)
+                lines.Add(Texts.ImportMissingEffects);
+            if (result.FailedFiles.Count > 0)
+                lines.Add(string.Format(Texts.ImportFailedFiles, string.Join(", ", result.FailedFiles)));
+            MessageWindow.Inform(string.Join(Environment.NewLine, lines));
+        }
+
+        private void DeletePresetGroups(IReadOnlyList<TextStylePreset> groups)
+        {
+            if (groups.Count == 0)
+                return;
+
+            var message = groups.Count == 1
+                ? string.Format(Texts.ConfirmDeleteGroup, groups[0].GroupName, groups[0].Variants.Count + 1)
+                : string.Format(Texts.ConfirmDeleteGroups, groups.Count);
+            if (!PresetLibrary.Confirm(message))
+                return;
+
+            StopPreviewAnimation();
+            foreach (var group in groups)
+            {
+                if (SelectedPreset == group)
+                    SelectedPreset = null;
+                Presets.Remove(group);
+            }
+
+            SavePresets();
+        }
+
+        private static void ChangePreviewBackground()
+        {
+            var settings = PresetStudioSettings.Default;
+            var (cancelled, color) = ColorInputWindow.Show(settings.PreviewBackgroundColor ?? System.Windows.Media.Colors.White, null, Texts.ChangePreviewBackground, Texts.NoBackground, Texts.BackgroundColor);
+            if (!cancelled)
+                SetPreviewBackground(color);
+        }
+
+        private static void SetPreviewBackground(System.Windows.Media.Color? color)
+        {
+            PresetStudioSettings.Default.PreviewBackgroundColor = color;
+            PresetStudioSettings.Default.Save();
+            CommandManager.InvalidateRequerySuggested();
+        }
+
         private void SavePresets()
         {
             PresetStudioSettings.Default.Save();
             RebuildPresetEntries();
         }
 
-        private void Presets_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildPresetEntries();
+        private void Presets_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (!suppressEntryRebuild)
+                RebuildPresetEntries();
+        }
 
         private void PresetLibrary_FavoriteChanged(object? sender, EventArgs e) => RebuildPresetEntries();
 
@@ -1027,6 +1158,46 @@ namespace PresetStudio.ViewModel
                 SyncTemplates();
         }
 
+        private void OpenTemplateFolder(string folder)
+        {
+            StopPreviewAnimation();
+            CurrentTemplateFolder = folder;
+            RebuildTemplateEntries();
+        }
+
+        private void RebuildTemplateEntries()
+        {
+            var selected = SelectedTemplate;
+            TemplateEntries.Clear();
+            if (!string.IsNullOrWhiteSpace(templateSearchText))
+            {
+                foreach (var template in Templates.Where(template => MatchesSearch(templateSearchText, [template.Template.Name ?? string.Empty], [])))
+                    TemplateEntries.Add(template);
+            }
+            else
+            {
+                // 消えたフォルダを開いたままなら、残っているところまで戻る
+                var folders = Templates.Select(template => template.Folder).Where(folder => folder.Length > 0).ToList();
+                while (currentTemplateFolder.Length > 0 && !folders.Any(folder => folder == currentTemplateFolder || folder.StartsWith(currentTemplateFolder + "/", StringComparison.Ordinal)))
+                    CurrentTemplateFolder = PresetLibrary.GetParentFolder(currentTemplateFolder);
+
+                var prefix = currentTemplateFolder.Length == 0 ? string.Empty : currentTemplateFolder + "/";
+                var children = folders
+                    .Where(folder => folder.StartsWith(prefix, StringComparison.Ordinal) && folder.Length > prefix.Length)
+                    .Select(folder => prefix + folder[prefix.Length..].Split('/')[0])
+                    .Distinct()
+                    .OrderBy(PresetLibrary.GetFolderName, nameComparer);
+                foreach (var folder in children)
+                    TemplateEntries.Add(new FolderEntry(PresetLibrary.GetFolderName(folder), folder));
+
+                foreach (var template in Templates.Where(template => template.Folder == currentTemplateFolder))
+                    TemplateEntries.Add(template);
+            }
+
+            if (selected is not null && TemplateEntries.Contains(selected))
+                OnPropertyChanged(nameof(SelectedTemplateEntry));
+        }
+
         private void SyncTemplates()
         {
             foreach (var template in Templates)
@@ -1046,6 +1217,7 @@ namespace PresetStudio.ViewModel
             }
 
             SelectedTemplate = Templates.FirstOrDefault(x => x.Template == selected);
+            RebuildTemplateEntries();
             UpdateTemplateWarning();
             RenderThumbnails();
         }
@@ -1133,7 +1305,8 @@ namespace PresetStudio.ViewModel
             if (notLoadedCount > 0)
                 messages.Add(string.Format(Texts.TemplatesNotLoaded, notLoadedCount));
 
-            var lostCount = TemplateBackupStore.LostTemplateNames.Count(name => templates.All(template => template.Name != name));
+            var deleted = PresetStudioSettings.Default.DeletedTemplateNames;
+            var lostCount = TemplateBackupStore.LostTemplateNames.Count(name => !deleted.Contains(name) && templates.All(template => template.Name != name));
             if (lostCount > 0)
                 messages.Add(string.Format(Texts.TemplatesLost, lostCount));
 
@@ -1172,9 +1345,42 @@ namespace PresetStudio.ViewModel
                     settings.Templates.Add(template);
                 else
                     settings.Templates[settings.Templates.IndexOf(existing)] = template;
+
+                PresetStudioSettings.Default.DeletedTemplateNames.Remove(candidate.Name);
             }
 
             settings.Save();
+            PresetStudioSettings.Default.Save();
+        }
+
+        private void DeleteTemplates(IReadOnlyList<TemplatePreset> targets)
+        {
+            if (targets.Count == 0)
+                return;
+
+            var message = targets.Count == 1 ? string.Format(Texts.ConfirmDelete, targets[0].Name) : string.Format(Texts.ConfirmDeleteCount, targets.Count);
+            message += Environment.NewLine + Texts.DeleteYmm4TemplateNote + Environment.NewLine + Texts.DeleteTemplateBackupNote;
+            if (!PresetLibrary.Confirm(message))
+                return;
+
+            StopPreviewAnimation();
+            var settings = PresetStudioSettings.Default;
+            var itemSettings = SettingsBase<ItemSettings>.Default;
+            foreach (var preset in targets)
+            {
+                itemSettings.Templates.Remove(preset.Template);
+                settings.FullCanvasTemplates.Remove(preset.Key);
+                if (settings.TemplateFields.FirstOrDefault(set => set.Key == preset.Key) is { } fields)
+                    settings.TemplateFields.Remove(fields);
+
+                var name = preset.Template.Name ?? string.Empty;
+                if (itemSettings.Templates.All(template => template.Name != name) && !settings.DeletedTemplateNames.Contains(name))
+                    settings.DeletedTemplateNames.Add(name);
+            }
+
+            itemSettings.Save();
+            settings.Save();
+            UpdateTemplateWarning();
         }
 
         private void EffectTemplates_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => SyncEffects();
@@ -1195,7 +1401,7 @@ namespace PresetStudio.ViewModel
 
             IEnumerable<(EffectTemplate<IVideoEffect> Template, EffectSource Source)> templates =
             [
-                .. PresetStudioSettings.Default.EffectTemplates.OrderBy(x => x.Name ?? string.Empty, nameComparer).Select(x => (x, EffectSource.User)),
+                .. PresetStudioSettings.Default.EffectTemplates.Select(x => (x, EffectSource.User)),
                 .. SettingsBase<EffectSettings>.Default.EffectTemplate.OrderBy(x => x.Name ?? string.Empty, nameComparer).Select(x => (x, EffectSource.Template)),
             ];
 
@@ -1226,31 +1432,16 @@ namespace PresetStudio.ViewModel
                 return;
 
             foreach (var item in targets)
-                item.VideoEffects = item.VideoEffects.AddRange(preset.Template.CreateEffects());
+                VoiceJimaku.AddEffects(item, preset.Template.CreateEffects());
 
             undoRedoManager?.Record();
         }
 
         private void AddEffectTemplate()
         {
-            if (SelectedVideoItem is not { VideoEffects.Count: > 0 } item)
+            if (SelectedVideoItem is not { } item || EffectTemplateSaver.Save(item, beforeReplace: StopPreviewAnimation) is not { } name)
                 return;
 
-            var templates = PresetStudioSettings.Default.EffectTemplates;
-            var names = templates.Select(template => (template.Name ?? string.Empty, string.Empty));
-            if (NameInputViewModel.Show(Texts.AddEffectTemplate, Texts.TemplateName, names) is not { Name: var name })
-                return;
-
-            if (templates.FirstOrDefault(template => template.Name == name) is { } existing)
-            {
-                if (!PresetLibrary.Confirm(string.Format(Texts.ConfirmOverwrite, name)))
-                    return;
-
-                StopPreviewAnimation();
-                templates.Remove(existing);
-            }
-
-            templates.Add(new EffectTemplate<IVideoEffect>(name, item.VideoEffects));
             SelectedEffect = Effects.FirstOrDefault(x => x.IsUserTemplate && x.Template.Name == name);
             SavePresets();
         }
@@ -1260,24 +1451,193 @@ namespace PresetStudio.ViewModel
             if (preset is not { IsUserTemplate: true } || NameInputViewModel.Show(Texts.EditEffectTemplate, Texts.TemplateName, [], initialName: preset.Name) is not { Name: var name })
                 return;
 
+            var oldKey = EntryKeys.Get(preset);
             preset.Template.Name = name;
+            EffectPreviewImageStore.Rename(oldKey, EntryKeys.Get(preset));
             SavePresets();
         }
 
         private void DeleteEffectTemplates(IReadOnlyList<EffectPreset> effects)
         {
-            var targets = effects.Where(effect => effect.IsUserTemplate).ToList();
+            // 標準のエフェクトは消せない。消せるのはエフェクトテンプレートと YMM4 本体のテンプレートだけ
+            var targets = effects.Where(effect => effect.Source != EffectSource.Default).ToList();
             if (targets.Count == 0)
                 return;
 
             var message = targets.Count == 1 ? string.Format(Texts.ConfirmDelete, targets[0].Name) : string.Format(Texts.ConfirmDeleteCount, targets.Count);
+            if (targets.Any(effect => effect.Source == EffectSource.Template))
+                message += Environment.NewLine + Texts.DeleteYmm4TemplateNote;
             if (!PresetLibrary.Confirm(message))
                 return;
 
             StopPreviewAnimation();
             foreach (var effect in targets)
-                PresetStudioSettings.Default.EffectTemplates.Remove(effect.Template);
+            {
+                EffectPreviewImageStore.Remove(EntryKeys.Get(effect));
+                if (effect.Source == EffectSource.Template)
+                    SettingsBase<EffectSettings>.Default.EffectTemplate.Remove(effect.Template);
+                else
+                    PresetStudioSettings.Default.EffectTemplates.Remove(effect.Template);
+            }
+
+            if (targets.Any(effect => effect.Source == EffectSource.Template))
+                SettingsBase<EffectSettings>.Default.Save();
             SavePresets();
+        }
+
+        private void SelectEffectItemPreviewImage(IReadOnlyList<EffectPreset> targets)
+        {
+            if (targets.Count == 0)
+                return;
+
+            var dialog = new OpenFileDialog
+            {
+                Title = Texts.SelectItemPreviewImage,
+                Filter = Texts.ImageFileFilter,
+            };
+            if (dialog.ShowDialog(Application.Current?.MainWindow) != true)
+                return;
+
+            try
+            {
+                foreach (var effect in targets)
+                    EffectPreviewImageStore.Set(EntryKeys.Get(effect), dialog.FileName);
+            }
+            catch
+            {
+                MessageWindow.Inform(Texts.CopyImageFailed);
+            }
+
+            PresetStudioSettings.Default.Save();
+            ResetEffectThumbnails(targets);
+        }
+
+        private void ResetEffectItemPreviewImage(IReadOnlyList<EffectPreset> targets)
+        {
+            foreach (var effect in targets)
+                EffectPreviewImageStore.Remove(EntryKeys.Get(effect));
+
+            PresetStudioSettings.Default.Save();
+            ResetEffectThumbnails(targets);
+        }
+
+        private void ResetEffectThumbnails(IEnumerable<EffectPreset> effects)
+        {
+            StopPreviewAnimation();
+            foreach (var effect in effects)
+            {
+                pendingThumbnails.Remove(effect);
+                effect.PreviewImage = null;
+                RenderThumbnail(effect);
+            }
+
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        /// <summary>ドラッグしたプリセットを、フォルダへ入れられるか。選んでいるプリセットごと動かす</summary>
+        public bool CanMoveToFolder(object source, string folder) =>
+            GetDraggedPresets(source).Any(preset => preset.Folder != folder);
+
+        public void MoveToFolder(object source, string folder)
+        {
+            var presets = GetDraggedPresets(source);
+            if (!presets.Any(preset => preset.Folder != folder))
+                return;
+
+            StopPreviewAnimation();
+            foreach (var preset in presets)
+                preset.Folder = folder;
+            if (folder.Length > 0 && !PresetStudioSettings.Default.PresetFolders.Contains(folder))
+                PresetStudioSettings.Default.PresetFolders.Add(folder);
+
+            SavePresets();
+        }
+
+        private List<TextStylePreset> GetDraggedPresets(object source) => source switch
+        {
+            TextStylePreset preset when selectedEntries.Contains(preset) => [.. selectedEntries.OfType<TextStylePreset>()],
+            TextStylePreset preset => [preset],
+            _ => [],
+        };
+
+        public bool CanReorder(object source, object target) => (source, target) switch
+        {
+            _ when ReferenceEquals(source, target) => false,
+            // お気に入りは常に先頭にまとめて表示するので、お気に入りとそれ以外の間では動かせない
+            (TextStylePreset from, TextStylePreset to) => from.IsFavorite == to.IsFavorite,
+            (EffectPreset { IsUserTemplate: true }, EffectPreset { IsUserTemplate: true }) => true,
+            _ => AudioEffectTabViewModel.CanReorder(source, target)
+                || TachieTabViewModel.CanReorder(source, target)
+                || RuleImageTabViewModel.CanReorder(source, target),
+        };
+
+        public void Reorder(object source, object target, bool after)
+        {
+            if (!CanReorder(source, target))
+                return;
+
+            StopPreviewAnimation();
+            switch (source, target)
+            {
+                case (TextStylePreset from, TextStylePreset to):
+                    ReorderPresets(from, to, after);
+                    break;
+                case (EffectPreset from, EffectPreset to):
+                    if (ListOrder.Move(PresetStudioSettings.Default.EffectTemplates, from.Template, to.Template, after))
+                        PresetStudioSettings.Default.Save();
+                    break;
+                case (AudioEffectPreset, AudioEffectPreset):
+                    AudioEffects.Reorder(source, target, after);
+                    break;
+                case (RuleImagePreset, RuleImagePreset):
+                    RuleImages.Reorder(source, target, after);
+                    break;
+                default:
+                    Tachie.Reorder(source, target, after);
+                    break;
+            }
+        }
+
+        private bool suppressEntryRebuild;
+
+        /// <summary>
+        /// 選んでいるプリセットをまとめて target の前（after なら後ろ）へ動かす。
+        /// 一覧は作り直さず、同じ移動を一覧にも行うので軽い
+        /// </summary>
+        private void ReorderPresets(TextStylePreset source, TextStylePreset target, bool after)
+        {
+            // お気に入りは別の並びなので、動かせるのは target と同じ区分のものだけ
+            var moving = GetDraggedPresets(source)
+                .Where(preset => !ReferenceEquals(preset, target) && preset.IsFavorite == target.IsFavorite)
+                .OrderBy(Presets.IndexOf)
+                .ToList();
+            if (moving.Count == 0)
+                return;
+
+            // 順番を保つため、前へなら先頭から、後ろへなら末尾から 1 つずつ target の隣へ置く
+            if (after)
+                moving.Reverse();
+
+            var moved = false;
+            suppressEntryRebuild = true;
+            try
+            {
+                foreach (var preset in moving)
+                {
+                    if (ListOrder.Move(Presets, preset, target, after))
+                    {
+                        ListOrder.Move(PresetEntries, preset, target, after);
+                        moved = true;
+                    }
+                }
+            }
+            finally
+            {
+                suppressEntryRebuild = false;
+            }
+
+            if (moved)
+                PresetStudioSettings.Default.Save();
         }
 
         private void RuleImages_SampleImagesChanged()
@@ -1501,8 +1861,9 @@ namespace PresetStudio.ViewModel
 
         private static Func<IReadOnlyList<IItem>?> PrepareItemsFactory(IPreviewItem item, PreviewVideoInfo videoInfo)
         {
-            if (item is EffectPreset)
-                EffectSampleImage.GetPath();
+            var effectImagePath = item is EffectPreset effect
+                ? EffectPreviewImageStore.GetPath(EntryKeys.Get(effect)) ?? EffectSampleImage.GetPath()
+                : null;
             if (item is TransitionPreset)
                 TransitionSampleImage.GetPaths();
 
@@ -1513,19 +1874,19 @@ namespace PresetStudio.ViewModel
                 TachieItemPreset tachie => CharacterProvider.Find(tachie.CharacterName, null),
                 _ => null,
             };
-            return () => CreatePreviewItems(item, videoInfo, text, character);
+            return () => CreatePreviewItems(item, videoInfo, text, character, effectImagePath);
         }
 
         private static string GetPreviewText(IPreviewItem item) =>
             item is TextStylePreset preset ? PresetLibrary.GetPreviewText(preset) : PresetStudioSettings.Default.PreviewText;
 
-        private static IReadOnlyList<IItem>? CreatePreviewItems(IPreviewItem item, PreviewVideoInfo videoInfo, string text, Character? character) => item switch
+        private static IReadOnlyList<IItem>? CreatePreviewItems(IPreviewItem item, PreviewVideoInfo videoInfo, string text, Character? character, string? effectImagePath) => item switch
         {
             FacePreset face when character is not null => PresetPreviewRenderer.CreateTachiePreviewItems(character, null, face, videoInfo.FPS),
             TachieItemPreset tachie when character is not null => PresetPreviewRenderer.CreateTachiePreviewItems(character, tachie.Item, null, videoInfo.FPS),
             TextStylePreset preset => PresetPreviewRenderer.CreatePreviewItems([preset.Item], text),
             TemplatePreset template => PresetPreviewRenderer.CreatePreviewItems(template.Template.Items, text),
-            EffectPreset effect => PresetPreviewRenderer.CreateEffectPreviewItems(effect.Template.CreateEffects(), videoInfo.FPS),
+            EffectPreset effect => PresetPreviewRenderer.CreateEffectPreviewItems(effect.Template.CreateEffects(), videoInfo.FPS, effectImagePath),
             TransitionPreset transition => PresetPreviewRenderer.CreateTransitionPreviewItems(transition.Plugin, videoInfo),
             _ => null,
         };
@@ -1548,6 +1909,19 @@ namespace PresetStudio.ViewModel
             }
         }
 
+        /// <summary>音声を含むテンプレートの音を鳴らす。鳴らしている（準備中を含む）テンプレートなら止める</summary>
+        public void ToggleTemplateAudio(TemplatePreset template)
+        {
+            if (TemplateAudioPreview.IsActive(template))
+            {
+                TemplateAudioPreview.Stop();
+                return;
+            }
+
+            if (animationWorker is { } worker && TemplateAudioPreview.HasAudio(template))
+                TemplateAudioPreview.Start(template, worker.VideoInfo);
+        }
+
         public void StopPreviewAnimation()
         {
             if (previewAnimation is not { } animation)
@@ -1560,6 +1934,7 @@ namespace PresetStudio.ViewModel
 
         public void Dispose()
         {
+            TemplateAudioPreview.Stop();
             ThumbnailCache.Unregister(this);
             RuleImages.Dispose();
             Presets.CollectionChanged -= Presets_CollectionChanged;

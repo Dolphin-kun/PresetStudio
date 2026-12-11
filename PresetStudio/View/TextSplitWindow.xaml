@@ -44,6 +44,7 @@
                 <ColumnDefinition Width="60" />
             </Grid.ColumnDefinitions>
             <ComboBox Grid.Column="0"
+                      VerticalContentAlignment="Center"
                       ItemsSource="{Binding Modes}"
                       DisplayMemberPath="Label"
                       SelectedValuePath="Mode"

@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using PresetStudio.Model;
 using PresetStudio.Settings;
+using static PresetStudio.View.VisualTreeSearch;
 
 namespace PresetStudio.View
 {
@@ -51,10 +52,16 @@ namespace PresetStudio.View
             InitializeComponent();
             KeepFontToggle.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(PresetStudioSettings.KeepFont)) { Source = PresetStudioSettings.Default, Mode = BindingMode.TwoWay });
             KeepFontSizeToggle.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(PresetStudioSettings.KeepFontSize)) { Source = PresetStudioSettings.Default, Mode = BindingMode.TwoWay });
+            ReplaceEffectsToggle.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(PresetStudioSettings.ReplaceEffects)) { Source = PresetStudioSettings.Default, Mode = BindingMode.TwoWay });
             ((INotifyCollectionChanged)PresetList.Items).CollectionChanged += (_, _) => ScheduleReport();
             PresetList.AddHandler(PreviewMouseMoveEvent, new MouseEventHandler(PresetList_PreviewMouseMove), true);
             IsVisibleChanged += (_, _) => ScheduleReport();
+            UpdatePreviewBackground(null, null);
+            System.ComponentModel.PropertyChangedEventManager.AddHandler(PresetStudioSettings.Default, UpdatePreviewBackground, nameof(PresetStudioSettings.PreviewBackground));
         }
+
+        private void UpdatePreviewBackground(object? sender, System.ComponentModel.PropertyChangedEventArgs? e) =>
+            Resources["PreviewBackgroundBrush"] = PresetStudioSettings.Default.PreviewBackground;
 
         public void SetFolderState(bool showFolders, string folder)
         {
@@ -150,6 +157,12 @@ namespace PresetStudio.View
         {
             pressedEntry = e.ClickCount == 1 ? FindEntry(e.OriginalSource) : null;
             pressedPoint = e.GetPosition(PresetList);
+
+            if (e.ClickCount == 2 && FindEntry(e.OriginalSource) is TextStylePreset preset)
+            {
+                PresetList.SelectedItem = null;
+                PresetClicked?.Invoke(preset);
+            }
         }
 
         private void PresetList_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -167,13 +180,8 @@ namespace PresetStudio.View
 
         private void PresetList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            var pressed = pressedEntry;
+            // 適用はダブルクリック（PresetList_PreviewMouseLeftButtonDown）。ここではドラッグの準備を解くだけ
             pressedEntry = null;
-            if (FindEntry(e.OriginalSource) is not TextStylePreset preset || !ReferenceEquals(preset, pressed))
-                return;
-
-            PresetList.SelectedItem = null;
-            PresetClicked?.Invoke(preset);
         }
 
         private void PresetList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -221,21 +229,5 @@ namespace PresetStudio.View
 
         private void FavoriteButton_Click(object sender, RoutedEventArgs e) =>
             Dispatcher.BeginInvoke(PresetLibrary.NotifyFavoriteChanged, DispatcherPriority.Background);
-
-        private static IEnumerable<T> FindDescendants<T>(DependencyObject parent) where T : DependencyObject
-        {
-            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-            {
-                var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is T match)
-                {
-                    yield return match;
-                    continue;
-                }
-
-                foreach (var descendant in FindDescendants<T>(child))
-                    yield return descendant;
-            }
-        }
     }
 }

@@ -1,4 +1,4 @@
-using YukkuriMovieMaker.Commons;
+﻿using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Plugin.Effects;
 using YukkuriMovieMaker.Settings;
 
@@ -21,6 +21,12 @@ namespace PresetStudio.Model
             : string.Join(" / ", Template.Effects.Select(effect => effect.Label));
 
         public bool HasEffectList => Source != EffectSource.Default;
+
+        /// <summary>テンプレートの名前が変わったときに呼ぶ</summary>
+        public void RefreshName()
+        {
+            OnPropertyChanged(nameof(Name));
+        }
 
         private IReadOnlyList<double>? peaks;
         public IReadOnlyList<double>? Peaks { get => peaks; set => Set(ref peaks, value); }

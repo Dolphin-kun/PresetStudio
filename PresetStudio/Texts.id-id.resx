@@ -116,7 +116,6 @@
 <data name="Delete" xml:space="preserve"><value>Hapus</value></data>
 <data name="Open" xml:space="preserve"><value>Buka</value></data>
 <data name="RenameFolder" xml:space="preserve"><value>Ganti nama folder</value></data>
-<data name="ApplyToSelected" xml:space="preserve"><value>Terapkan ke item terpilih</value></data>
 <data name="Apply" xml:space="preserve"><value>Terapkan</value></data>
 <data name="Rename" xml:space="preserve"><value>Ganti nama</value></data>
 <data name="SetCategory" xml:space="preserve"><value>Atur kategori</value></data>
@@ -243,4 +242,33 @@
 <data name="SplitSummary" xml:space="preserve"><value>Akan dipisah menjadi {0} item</value></data>
 <data name="ShowInItemEditor" xml:space="preserve"><value>Tampilkan di panel item</value></data>
 <data name="SplitAddBoundaryHint" xml:space="preserve"><value>Tambahkan penanda pisah</value></data>
+<data name="ReplaceEffects" xml:space="preserve"><value>Hapus efek yang ada saat menerapkan</value></data>
+<data name="SelectItemPreviewImage" xml:space="preserve"><value>Pilih gambar pratinjau untuk item ini</value></data>
+<data name="ResetItemPreviewImage" xml:space="preserve"><value>Kembalikan gambar pratinjau item ini</value></data>
+<data name="CopyImageFailed" xml:space="preserve"><value>Gambar tidak dapat disalin.</value></data>
+<data name="ShowHiddenItems" xml:space="preserve"><value>Tampilkan item tersembunyi</value></data>
+<data name="HideBuiltInNote" xml:space="preserve"><value>Item bawaan hanya disembunyikan dari daftar (pengaturan YMM4 tidak berubah). Anda dapat menampilkannya lagi dengan "Tampilkan item tersembunyi" di menu klik kanan.</value></data>
+<data name="DeleteYmm4TemplateNote" xml:space="preserve"><value>Ini juga akan dihapus dari templat YMM4.</value></data>
+<data name="DeleteTemplateBackupNote" xml:space="preserve"><value>Jika ada di cadangan saat memulai, Anda dapat mengembalikannya dengan "Pulihkan dari cadangan".</value></data>
+<data name="ChangeDotColor" xml:space="preserve"><value>Ubah warna ikon</value></data>
+<data name="IconColor" xml:space="preserve"><value>Warna ikon</value></data>
+<data name="BackgroundColor" xml:space="preserve"><value>Warna latar</value></data>
+<data name="SelectEffectsOnSave" xml:space="preserve"><value>Pilih efek yang disimpan saat menambah</value></data>
+<data name="EffectsToSave" xml:space="preserve"><value>Efek yang disimpan</value></data>
+<data name="SaveSelectedAsTemplate" xml:space="preserve"><value>Daftarkan item terpilih sebagai templat</value></data>
+<data name="UseTextColor" xml:space="preserve"><value>Gunakan warna teks</value></data>
+<data name="OpenPreviewImageFolder" xml:space="preserve"><value>Buka folder gambar pratinjau</value></data>
+<data name="PresetSettings" xml:space="preserve"><value>Pengaturan</value></data>
+<data name="ChangePreviewBackground" xml:space="preserve"><value>Ubah warna latar pratinjau</value></data>
+<data name="NoBackground" xml:space="preserve"><value>Tanpa warna latar</value></data>
+<data name="DeleteAllVariants" xml:space="preserve"><value>Hapus semua pola</value></data>
+<data name="ConfirmDeleteGroup" xml:space="preserve"><value>Hapus semua {1} pola "{0}"?</value></data>
+<data name="ConfirmDeleteGroups" xml:space="preserve"><value>Hapus {0} preset beserta semua polanya?</value></data>
+<data name="ImportedPresets" xml:space="preserve"><value>{0} preset ditambahkan.</value></data>
+<data name="ImportSkipped" xml:space="preserve"><value>{0} entri dilewati karena formatnya tidak didukung.</value></data>
+<data name="ImportMissingEffects" xml:space="preserve"><value>Beberapa efek tidak dapat dimuat. Plugin yang diperlukan mungkin belum terpasang.</value></data>
+<data name="ImportFailedFiles" xml:space="preserve"><value>File yang tidak dapat dibaca: {0}</value></data>
+<data name="AddCheckedEffects" xml:space="preserve"><value>Tambahkan efek yang dipilih</value></data>
+<data name="TemplateFieldColumnItem" xml:space="preserve"><value>Kolom</value></data>
+<data name="TemplateFieldColumnLabel" xml:space="preserve"><value>Nama di dialog</value></data>
 </root>

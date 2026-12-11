@@ -84,7 +84,7 @@ namespace PresetStudio.ViewModel
                 _ => SelectedAudioItem is { AudioEffects.Count: > 0 },
                 _ => AddTemplate());
             DeleteTemplateCommand = new ActionCommand(
-                parameter => GetTargets(parameter).Any(effect => effect.IsUserTemplate),
+                parameter => GetTargets(parameter).Any(effect => effect.Source != EffectSource.Default),
                 parameter => DeleteTemplates(GetTargets(parameter)));
             EditTemplateCommand = new ActionCommand(
                 parameter => (parameter as AudioEffectPreset ?? SelectedEffect) is { IsUserTemplate: true },
@@ -147,7 +147,7 @@ namespace PresetStudio.ViewModel
 
             IEnumerable<(EffectTemplate<IAudioEffect> Template, EffectSource Source)> templates =
             [
-                .. PresetStudioSettings.Default.AudioEffectTemplates.OrderBy(x => x.Name ?? string.Empty, nameComparer).Select(x => (x, EffectSource.User)),
+                .. PresetStudioSettings.Default.AudioEffectTemplates.Select(x => (x, EffectSource.User)),
                 .. SettingsBase<EffectSettings>.Default.AudioEffectTemplate.OrderBy(x => x.Name ?? string.Empty, nameComparer).Select(x => (x, EffectSource.Template)),
             ];
 
@@ -322,25 +322,10 @@ namespace PresetStudio.ViewModel
 
         private void AddTemplate()
         {
-            if (SelectedAudioItem is not { AudioEffects.Count: > 0 } item)
+            if (SelectedAudioItem is not { } item || EffectTemplateSaver.Save(item) is not { } name)
                 return;
 
-            var templates = PresetStudioSettings.Default.AudioEffectTemplates;
-            var names = templates.Select(template => (template.Name ?? string.Empty, string.Empty));
-            if (NameInputViewModel.Show(Texts.AddAudioEffectTemplate, Texts.TemplateName, names) is not { Name: var name })
-                return;
-
-            if (templates.FirstOrDefault(template => template.Name == name) is { } existing)
-            {
-                if (!PresetLibrary.Confirm(string.Format(Texts.ConfirmOverwrite, name)))
-                    return;
-
-                templates.Remove(existing);
-            }
-
-            templates.Add(new EffectTemplate<IAudioEffect>(name, item.AudioEffects));
             SelectedEffect = Effects.FirstOrDefault(effect => effect.IsUserTemplate && effect.Template.Name == name);
-            PresetStudioSettings.Default.Save();
         }
 
         private static void EditTemplate(AudioEffectPreset? preset)
@@ -354,17 +339,41 @@ namespace PresetStudio.ViewModel
 
         private static void DeleteTemplates(IReadOnlyList<AudioEffectPreset> effects)
         {
-            var targets = effects.Where(effect => effect.IsUserTemplate).ToList();
+            // 標準のエフェクトは消せない。消せるのはエフェクトテンプレートと YMM4 本体のテンプレートだけ
+            var targets = effects.Where(effect => effect.Source != EffectSource.Default).ToList();
             if (targets.Count == 0)
                 return;
 
             var message = targets.Count == 1 ? string.Format(Texts.ConfirmDelete, targets[0].Name) : string.Format(Texts.ConfirmDeleteCount, targets.Count);
+            if (targets.Any(effect => effect.Source == EffectSource.Template))
+                message += Environment.NewLine + Texts.DeleteYmm4TemplateNote;
             if (!PresetLibrary.Confirm(message))
                 return;
 
+            AudioEffectPreviewer.Stop();
             foreach (var effect in targets)
-                PresetStudioSettings.Default.AudioEffectTemplates.Remove(effect.Template);
+            {
+                if (effect.Source == EffectSource.Template)
+                    SettingsBase<EffectSettings>.Default.AudioEffectTemplate.Remove(effect.Template);
+                else
+                    PresetStudioSettings.Default.AudioEffectTemplates.Remove(effect.Template);
+            }
+
+            if (targets.Any(effect => effect.Source == EffectSource.Template))
+                SettingsBase<EffectSettings>.Default.Save();
             PresetStudioSettings.Default.Save();
+        }
+
+        public static bool CanReorder(object source, object target) =>
+            !ReferenceEquals(source, target) && source is AudioEffectPreset { IsUserTemplate: true } && target is AudioEffectPreset { IsUserTemplate: true };
+
+        public void Reorder(object source, object target, bool after)
+        {
+            if (!CanReorder(source, target) || source is not AudioEffectPreset from || target is not AudioEffectPreset to)
+                return;
+
+            if (ListOrder.Move(PresetStudioSettings.Default.AudioEffectTemplates, from.Template, to.Template, after))
+                PresetStudioSettings.Default.Save();
         }
 
         public void Dispose()

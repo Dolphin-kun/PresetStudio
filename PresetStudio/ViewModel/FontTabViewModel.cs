@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Windows.Data;
 using System.Windows.Threading;
 using PresetStudio.Model;
@@ -240,6 +239,7 @@ namespace PresetStudio.ViewModel
                         applied = true;
                         break;
                     case VoiceItem voice:
+                        VoiceJimaku.UseOwnSettings(voice);
                         voice.Font = entry.Name;
                         applied = true;
                         break;

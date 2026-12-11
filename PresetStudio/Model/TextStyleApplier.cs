@@ -39,15 +39,7 @@ namespace PresetStudio.Model
             if (!parts.HasFlag(TextStyleParts.Effects))
                 return;
 
-            var effects = target.VideoEffects.ToList();
-            foreach (var json in oldStyle.VideoEffects.Select(GetEffectJson))
-            {
-                var index = effects.FindIndex(effect => GetEffectJson(effect) == json);
-                if (index >= 0)
-                    effects.RemoveAt(index);
-            }
-
-            target.VideoEffects = [.. effects, .. ClonePresetEffects(newStyle)];
+            target.VideoEffects = SwapEffects(target, target.VideoEffects, oldStyle, newStyle);
             appliedPresetEffects.Remove(target);
         }
 
@@ -59,20 +51,28 @@ namespace PresetStudio.Model
                     Replace(text, oldStyle, newStyle, parts);
                     break;
                 case VoiceItem voice:
+                    VoiceJimaku.UseOwnSettings(voice);
                     ApplyToVoice(voice, newStyle, parts & ~TextStyleParts.Effects);
                     if (parts.HasFlag(TextStyleParts.Effects))
-                        voice.JimakuVideoEffects = SwapEffects(voice.JimakuVideoEffects, oldStyle, newStyle);
+                        voice.JimakuVideoEffects = SwapEffects(voice, voice.JimakuVideoEffects, oldStyle, newStyle);
                     break;
                 case IVideoItem video when parts.HasFlag(TextStyleParts.Effects):
-                    video.VideoEffects = SwapEffects(video.VideoEffects, oldStyle, newStyle);
+                    video.VideoEffects = SwapEffects(video, video.VideoEffects, oldStyle, newStyle);
                     break;
             }
 
             appliedPresetEffects.Remove(target);
         }
 
-        private static System.Collections.Immutable.ImmutableList<IVideoEffect> SwapEffects(IEnumerable<IVideoEffect> current, TextItem oldStyle, TextItem newStyle)
+        // 「元のエフェクトを削除」がオンなら、テキスト・字幕は元から付いていたエフェクトも外してプリセットのエフェクトだけにする。
+        // 図形や画像などはプリセットのエフェクトを足すだけの使い方なので、元のエフェクトは残す。
+        private static bool ReplacesAllEffects(object owner) => PresetStudioSettings.Default.ReplaceEffects && owner is TextItem or VoiceItem;
+
+        private static System.Collections.Immutable.ImmutableList<IVideoEffect> SwapEffects(object owner, IEnumerable<IVideoEffect> current, TextItem oldStyle, TextItem newStyle)
         {
+            if (ReplacesAllEffects(owner))
+                return [.. ClonePresetEffects(newStyle)];
+
             var effects = current.ToList();
             foreach (var json in oldStyle.VideoEffects.Select(GetEffectJson))
             {
@@ -198,6 +198,7 @@ namespace PresetStudio.Model
 
         private static void ApplyToVoice(VoiceItem target, TextItem source, TextStyleParts parts)
         {
+            VoiceJimaku.UseOwnSettings(target);
             if (parts.HasFlag(TextStyleParts.Font))
                 target.Font = source.Font;
 
@@ -247,8 +248,9 @@ namespace PresetStudio.Model
         private static System.Collections.Immutable.ImmutableList<IVideoEffect> ReplacePresetEffects(object owner, IEnumerable<IVideoEffect> current, TextItem source)
         {
             var presetEffects = ClonePresetEffects(source);
-            var appliedEffects = appliedPresetEffects.GetValue(owner, _ => new HashSet<IVideoEffect>(ReferenceEqualityComparer.Instance));
-            var result = System.Collections.Immutable.ImmutableList.CreateRange([.. current.Where(effect => !appliedEffects.Contains(effect)), .. presetEffects]);
+            var appliedEffects = appliedPresetEffects.GetValue(owner, _ => [with(ReferenceEqualityComparer.Instance)]);
+            IEnumerable<IVideoEffect> kept = ReplacesAllEffects(owner) ? [] : current.Where(effect => !appliedEffects.Contains(effect));
+            var result = System.Collections.Immutable.ImmutableList.CreateRange([.. kept, .. presetEffects]);
             appliedEffects.UnionWith(presetEffects);
             return result;
         }

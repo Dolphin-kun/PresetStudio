@@ -116,7 +116,6 @@
 <data name="Delete" xml:space="preserve"><value>刪除</value></data>
 <data name="Open" xml:space="preserve"><value>開啟</value></data>
 <data name="RenameFolder" xml:space="preserve"><value>重新命名資料夾</value></data>
-<data name="ApplyToSelected" xml:space="preserve"><value>套用至選取的項目</value></data>
 <data name="Apply" xml:space="preserve"><value>套用</value></data>
 <data name="Rename" xml:space="preserve"><value>重新命名</value></data>
 <data name="SetCategory" xml:space="preserve"><value>設定類別</value></data>
@@ -243,4 +242,33 @@
 <data name="SplitSummary" xml:space="preserve"><value>將分割為 {0} 個項目</value></data>
 <data name="ShowInItemEditor" xml:space="preserve"><value>在項目面板中顯示</value></data>
 <data name="SplitAddBoundaryHint" xml:space="preserve"><value>請新增分割點</value></data>
+<data name="ReplaceEffects" xml:space="preserve"><value>套用時刪除原有效果</value></data>
+<data name="SelectItemPreviewImage" xml:space="preserve"><value>為此項目選擇預覽圖片</value></data>
+<data name="ResetItemPreviewImage" xml:space="preserve"><value>重設此項目的預覽圖片</value></data>
+<data name="CopyImageFailed" xml:space="preserve"><value>無法複製圖片。</value></data>
+<data name="ShowHiddenItems" xml:space="preserve"><value>重新顯示已隱藏的項目</value></data>
+<data name="HideBuiltInNote" xml:space="preserve"><value>內建項目只會從清單中隱藏（不會變更 YMM4 本身的設定）。可透過右鍵選單中的「重新顯示已隱藏的項目」還原。</value></data>
+<data name="DeleteYmm4TemplateNote" xml:space="preserve"><value>也會從 YMM4 本身的範本中刪除。</value></data>
+<data name="DeleteTemplateBackupNote" xml:space="preserve"><value>如果啟動時的備份中包含它，可以透過「從備份還原」還原。</value></data>
+<data name="ChangeDotColor" xml:space="preserve"><value>變更圖示顏色</value></data>
+<data name="IconColor" xml:space="preserve"><value>圖示顏色</value></data>
+<data name="BackgroundColor" xml:space="preserve"><value>背景顏色</value></data>
+<data name="SelectEffectsOnSave" xml:space="preserve"><value>新增時選擇要儲存的效果</value></data>
+<data name="EffectsToSave" xml:space="preserve"><value>要儲存的效果</value></data>
+<data name="SaveSelectedAsTemplate" xml:space="preserve"><value>將所選項目註冊為範本</value></data>
+<data name="UseTextColor" xml:space="preserve"><value>使用文字顏色</value></data>
+<data name="OpenPreviewImageFolder" xml:space="preserve"><value>開啟預覽圖片資料夾</value></data>
+<data name="PresetSettings" xml:space="preserve"><value>設定</value></data>
+<data name="ChangePreviewBackground" xml:space="preserve"><value>變更預覽背景顏色</value></data>
+<data name="NoBackground" xml:space="preserve"><value>無背景顏色</value></data>
+<data name="DeleteAllVariants" xml:space="preserve"><value>刪除全部樣式</value></data>
+<data name="ConfirmDeleteGroup" xml:space="preserve"><value>要刪除「{0}」的全部 {1} 個樣式嗎？</value></data>
+<data name="ConfirmDeleteGroups" xml:space="preserve"><value>要刪除 {0} 個預設及其全部樣式嗎？</value></data>
+<data name="ImportedPresets" xml:space="preserve"><value>已新增 {0} 個預設。</value></data>
+<data name="ImportSkipped" xml:space="preserve"><value>有 {0} 項因格式不受支援而未新增。</value></data>
+<data name="ImportMissingEffects" xml:space="preserve"><value>部分效果無法讀取。可能未安裝所需的外掛程式。</value></data>
+<data name="ImportFailedFiles" xml:space="preserve"><value>無法讀取的檔案：{0}</value></data>
+<data name="AddCheckedEffects" xml:space="preserve"><value>新增已選取的效果</value></data>
+<data name="TemplateFieldColumnItem" xml:space="preserve"><value>輸入項目</value></data>
+<data name="TemplateFieldColumnLabel" xml:space="preserve"><value>輸入畫面顯示的名稱</value></data>
 </root>

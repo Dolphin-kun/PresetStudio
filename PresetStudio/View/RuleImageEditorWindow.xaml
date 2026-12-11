@@ -3,6 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ps="clr-namespace:PresetStudio"
+        xmlns:c="clr-namespace:YukkuriMovieMaker.Controls;assembly=YukkuriMovieMaker.Controls"
         Width="560"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
@@ -125,12 +126,12 @@
                     Value="{Binding Seed}" />
             <TextBlock Grid.Row="5" Grid.Column="2" Text="{Binding Seed}" Style="{StaticResource ValueStyle}" />
 
-            <CheckBox Grid.Row="6"
-                      Grid.Column="1"
-                      Grid.ColumnSpan="2"
-                      VerticalAlignment="Center"
-                      Content="{x:Static ps:Texts.Invert}"
-                      IsChecked="{Binding IsInverted}" />
+            <TextBlock Grid.Row="6" Text="{x:Static ps:Texts.Invert}" Style="{StaticResource LabelStyle}" />
+            <c:ToggleSlider Grid.Row="6"
+                            Grid.Column="1"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Value="{Binding IsInverted}" />
         </Grid>
 
         <Button Grid.Row="1"
